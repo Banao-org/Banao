@@ -32,10 +32,20 @@ export function WorkSection() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {WORK_PROJECTS.map((proj) => (
+          {WORK_PROJECTS.map((proj, idx) => (
             <motion.article
               key={proj.id}
               onClick={() => setActiveProject(proj)}
+              initial={{
+                opacity: 0,
+                scale: 0.9,
+                y: 24,
+                x: idx % 2 === 0 ? -18 : 18,
+                rotate: idx % 2 === 0 ? -2.5 : 2.5,
+              }}
+              whileInView={{ opacity: 1, scale: 1, y: 0, x: 0, rotate: 0 }}
+              viewport={{ once: false, amount: 0.25 }}
+              transition={{ type: "spring", stiffness: 320, damping: 16 }}
               whileHover={{
                 scale: 1.04,
                 y: -12,
