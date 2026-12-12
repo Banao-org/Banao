@@ -66,14 +66,14 @@ export function ContactSection() {
                 <span className="block font-mono text-[11px] uppercase tracking-widest text-[#1A2C30]/75">
                   Email Us
                 </span>
-                <span className="block truncate font-display text-base sm:text-lg font-bold text-[#1A2C30]">
+                <span className="block break-all font-display text-sm sm:text-base font-bold text-[#1A2C30]">
                   banaoandco@gmail.com
                 </span>
               </div>
             </a>
 
             <a
-              href="tel:+918200080408"
+              href="tel:+919023764663"
               className="group flex items-center gap-4 rounded-2xl border-2 border-[#1A2C30] bg-[#D0E86E] p-5 text-[#1A2C30] transition-transform hover:-translate-y-1"
             >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1A2C30] text-[#35C1C2]">
@@ -84,13 +84,13 @@ export function ContactSection() {
                   Call Us
                 </span>
                 <span className="block font-display text-base sm:text-lg font-bold text-[#1A2C30]">
-                  +91 82000 80408
+                  +91 90237 64663
                 </span>
               </div>
             </a>
 
             <a
-              href="tel:+919023764663"
+              href="tel:+918200080408"
               className="group flex items-center gap-4 rounded-2xl border-2 border-[#1A2C30] bg-[#B5185F] p-5 text-[#FEFFE0] transition-transform hover:-translate-y-1"
             >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEFFE0] text-[#B5185F]">
@@ -101,7 +101,7 @@ export function ContactSection() {
                   Call Us
                 </span>
                 <span className="block font-display text-base sm:text-lg font-bold text-[#FEFFE0]">
-                  +91 90237 64663
+                  +91 82000 80408
                 </span>
               </div>
             </a>
