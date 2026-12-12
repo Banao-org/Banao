@@ -103,7 +103,7 @@ export function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-28 pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
+      className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-24 pb-12 sm:pt-28 sm:pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
     >
       {/* Screen-reader static description */}
       <p className="sr-only">
@@ -111,23 +111,23 @@ export function HeroSection() {
         sales dashboards, ERP connections, and company websites.
       </p>
 
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-7 sm:gap-10 lg:grid-cols-12">
         {/* Left Side: Headline, Request Bar, Passive Chips & CTAs */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 space-y-5 sm:space-y-6">
           <div>
-            <h1 className="font-display text-4xl sm:text-5xl xl:text-[3.5rem] font-extrabold leading-[1.02] tracking-tight">
+            <h1 className="font-display text-[2.15rem] sm:text-5xl xl:text-[3.5rem] font-extrabold leading-[1.02] tracking-tight">
               Tell us what you need.{" "}
               <span className="text-[#B5185F]">We&apos;ll build it.</span>
             </h1>
-            <p className="mt-4 max-w-lg text-base sm:text-lg text-[#1A2C30]/80">
+            <p className="mt-3 sm:mt-4 max-w-lg text-sm sm:text-lg text-[#1A2C30]/80">
               Banao! &amp; Co. is a tech team for websites, apps, AI and
               automation.
             </p>
           </div>
 
           {/* Outlined Request Bar */}
-          <div className="rounded-2xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] px-5 py-4 shadow-[6px_6px_0px_#35C1C2]">
-            <p className="font-mono text-sm sm:text-base font-bold">
+          <div className="rounded-2xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] px-4 py-3.5 sm:px-5 sm:py-4 shadow-[5px_5px_0px_#35C1C2] sm:shadow-[6px_6px_0px_#35C1C2]">
+            <p className="font-mono text-xs sm:text-base font-bold">
               My business needs a{" "}
               <span className="border-b-2 border-[#B5185F] text-[#B5185F]">
                 {displayTyped || " "}
@@ -136,15 +136,15 @@ export function HeroSection() {
           </div>
 
           {/* 6 Passive Indicator Chips */}
-          <div className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+          <div className="flex flex-wrap gap-2">
             {BUILD_REQUESTS.map((item, idx) => {
               const isActive = idx === wordIdx;
               return (
                 <span
                   key={item.id}
-                  className={`shrink-0 rounded-full border-[2px] border-[#1A2C30] px-3.5 py-1.5 font-mono text-xs font-bold transition-colors ${
+                  className={`rounded-full border-[2px] border-[#1A2C30] px-3 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[11px] sm:text-xs font-bold transition-transform ${
                     isActive
-                      ? "bg-[#D0E86E] text-[#1A2C30] shadow-[3px_3px_0px_#1A2C30]"
+                      ? "bg-[#D0E86E] text-[#1A2C30] -translate-y-0.5 shadow-[3px_3px_0px_#1A2C30]"
                       : "bg-[#FEFFE0] text-[#1A2C30]/75"
                   }`}
                 >
@@ -191,7 +191,7 @@ export function HeroSection() {
             </div>
 
             {/* Window Body */}
-            <div className="min-h-[300px] p-6 flex flex-col justify-between">
+            <div className="min-h-[240px] sm:min-h-[300px] p-4 sm:p-6 flex flex-col justify-between">
               {phase === "typing" && (
                 <div
                   style={{
