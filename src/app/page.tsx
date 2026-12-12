@@ -1,4 +1,5 @@
 import { CustomCursor } from "@/components/reactbits/CustomCursor";
+import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
 import { IntroSplash } from "@/components/sections/IntroSplash";
 import { Navbar } from "@/components/sections/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
@@ -15,12 +16,24 @@ export default function Home() {
       <CustomCursor />
       <Navbar />
       <main>
-        <HeroSection />
-        <IntroSection />
-        <ServicesSection />
-        <WhyBanaoSection />
-        <HowWeWorkSection />
-        <ContactSection />
+        <SectionErrorBoundary>
+          <HeroSection />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary>
+          <IntroSection />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary>
+          <ServicesSection />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary>
+          <WhyBanaoSection />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary>
+          <HowWeWorkSection />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary>
+          <ContactSection />
+        </SectionErrorBoundary>
       </main>
     </>
   );

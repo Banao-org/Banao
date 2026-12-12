@@ -16,15 +16,22 @@ export function IntroSplash() {
       return;
     }
 
+    // Failsafe timeout so splash can never get stuck opaque
+    const failsafe = setTimeout(() => {
+      setVisible(false);
+    }, 6500);
+
     const video = videoRef.current;
     if (video) {
-      // Speed up 8s video to ~5.5s
       video.playbackRate = 1.45;
       video.play().catch(() => {
-        // If autoplay is blocked, dismiss splash so site is accessible
         setVisible(false);
       });
     }
+
+    return () => {
+      clearTimeout(failsafe);
+    };
   }, []);
 
   return (
@@ -32,7 +39,11 @@ export function IntroSplash() {
       {visible && (
         <motion.div
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.45, ease: "easeOut" } }}
+          exit={{
+            opacity: 0,
+            pointerEvents: "none",
+            transition: { duration: 0.4, ease: "easeOut" },
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#F5F0EA]"
         >
           <video
@@ -42,6 +53,7 @@ export function IntroSplash() {
             muted
             playsInline
             onEnded={() => setVisible(false)}
+            onError={() => setVisible(false)}
             className="h-full w-full max-h-screen max-w-screen object-contain"
           />
 

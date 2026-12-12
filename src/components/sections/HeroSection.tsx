@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowDownRight, RotateCcw } from "lucide-react";
 import { MagneticButton } from "@/components/reactbits/MagneticButton";
@@ -13,34 +13,40 @@ import { BuildResultView } from "@/components/hero-builder/BuildResults";
 
 type BuildPhase = "idle" | "building" | "done";
 
-export function HeroSection() {
-  const [selected, setSelected] = useState<BuildRequestItem | null>(null);
-  const [phase, setPhase] = useState<BuildPhase>("idle");
-  const [logCount, setLogCount] = useState(0);
-  const [typedText, setTypedText] = useState("");
-  const [reducedMotion, setReducedMotion] = useState(false);
+const TypewriterBlank = memo(function TypewriterBlank({
+  reducedMotion,
+}: {
+  reducedMotion: boolean;
+}) {
+  const [typedText, setTypedText] = useState("customer portal");
+  const spanRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    setReducedMotion(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reducedMotion) {
+      setTypedText("customer portal");
+      return;
+    }
+
+    let isVisible = true;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
     );
-  }, []);
+    if (spanRef.current) obs.observe(spanRef.current);
 
-  // Typewriter effect cycling through chip names when no chip is selected
-  useEffect(() => {
-    if (reducedMotion || selected) return;
     let wordIdx = 0;
     let charIdx = 0;
     let deleting = false;
 
     const tick = setInterval(() => {
+      if (!isVisible || document.hidden) return;
       const target = BUILD_REQUESTS[wordIdx].label;
       if (!deleting) {
         charIdx++;
         setTypedText(target.slice(0, charIdx));
-        if (charIdx >= target.length) {
-          deleting = true;
-        }
+        if (charIdx >= target.length) deleting = true;
       } else {
         charIdx--;
         setTypedText(target.slice(0, charIdx));
@@ -51,10 +57,44 @@ export function HeroSection() {
       }
     }, 95);
 
-    return () => clearInterval(tick);
-  }, [reducedMotion, selected]);
+    return () => {
+      obs.disconnect();
+      clearInterval(tick);
+    };
+  }, [reducedMotion]);
+
+  return (
+    <span
+      ref={spanRef}
+      className="border-b-2 border-[#B5185F] text-[#B5185F]"
+    >
+      {typedText || " "}
+    </span>
+  );
+});
+
+export function HeroSection() {
+  const [selected, setSelected] = useState<BuildRequestItem | null>(null);
+  const [phase, setPhase] = useState<BuildPhase>("idle");
+  const [logCount, setLogCount] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const buildTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    setReducedMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    return () => {
+      if (buildTimerRef.current) clearInterval(buildTimerRef.current);
+    };
+  }, []);
 
   const startBuild = (item: BuildRequestItem) => {
+    if (buildTimerRef.current) {
+      clearInterval(buildTimerRef.current);
+      buildTimerRef.current = null;
+    }
+
     setSelected(item);
     if (reducedMotion) {
       setPhase("done");
@@ -68,18 +108,25 @@ export function HeroSection() {
     const stepMs = isMobile ? 450 : 650;
 
     let step = 1;
-    const timer = setInterval(() => {
+    buildTimerRef.current = setInterval(() => {
       step++;
       if (step <= BUILD_LOG_LINES.length) {
         setLogCount(step);
       } else {
-        clearInterval(timer);
+        if (buildTimerRef.current) {
+          clearInterval(buildTimerRef.current);
+          buildTimerRef.current = null;
+        }
         setPhase("done");
       }
     }, stepMs);
   };
 
   const handleReset = () => {
+    if (buildTimerRef.current) {
+      clearInterval(buildTimerRef.current);
+      buildTimerRef.current = null;
+    }
     setSelected(null);
     setPhase("idle");
     setLogCount(0);
@@ -88,7 +135,7 @@ export function HeroSection() {
   const activeItem = selected ?? BUILD_REQUESTS[0];
 
   return (
-    <section className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-28 pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]">
+    <section className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-28 pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-12">
         {/* Left Side: Headline, Request Bar, Chips & CTAs */}
         <div className="lg:col-span-6 space-y-6">
@@ -107,13 +154,13 @@ export function HeroSection() {
           <div className="rounded-2xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] px-5 py-4 shadow-[6px_6px_0px_#35C1C2]">
             <p className="font-mono text-sm sm:text-base font-bold">
               My business needs a{" "}
-              <span className="border-b-2 border-[#B5185F] text-[#B5185F]">
-                {selected
-                  ? selected.label
-                  : reducedMotion
-                  ? "customer portal"
-                  : typedText || " "}
-              </span>
+              {selected ? (
+                <span className="border-b-2 border-[#B5185F] text-[#B5185F]">
+                  {selected.label}
+                </span>
+              ) : (
+                <TypewriterBlank reducedMotion={reducedMotion} />
+              )}
             </p>
           </div>
 
