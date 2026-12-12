@@ -141,12 +141,12 @@ export function HowWeWorkSection() {
                   cardRefs.current[idx] = el;
                 }}
                 initial={{
-                  opacity: 0,
-                  scale: 0.92,
-                  x: idx % 2 === 0 ? -18 : 18,
-                  rotate: idx % 2 === 0 ? -1.5 : 1.5,
-                  backgroundColor: idx === 0 ? "#1A2C30" : "#FAF6F0",
-                  color: idx === 0 ? "#FEFFE0" : "#1A2C30",
+                  opacity: 1,
+                  scale: 0.96,
+                  x: idx % 2 === 0 ? -14 : 14,
+                  rotate: idx % 2 === 0 ? -1 : 1,
+                  backgroundColor: "#FAF6F0",
+                  color: "#1A2C30",
                 }}
                 whileInView={{
                   opacity: 1,
