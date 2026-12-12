@@ -25,13 +25,13 @@ export function ContactSection() {
             whileInView={{ scale: 1, opacity: 1 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            className="relative rounded-[2.5rem] border-2 border-[#1A2C30] bg-[#F3ECE1] p-8 sm:p-14 lg:p-20 text-[#1A2C30]"
+            className="relative rounded-[2.5rem] border-2 border-[#1A2C30] bg-[#F3ECE1] p-6 sm:p-14 lg:p-20 text-[#1A2C30]"
           >
           <span className="inline-block rounded-full bg-[#D0E86E] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#1A2C30] mb-6">
             06 / Final CTA
           </span>
 
-          <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold leading-[0.98] tracking-tight max-w-4xl">
+          <h2 className="font-display text-[2rem] sm:text-5xl md:text-6xl font-extrabold leading-[0.98] tracking-tight max-w-4xl">
             <TextScatter text="Got a problem?" />{" "}
             <span className="text-[#35C1C2]">
               Let&apos;s build the solution.
