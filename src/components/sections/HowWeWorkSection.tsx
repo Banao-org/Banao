@@ -58,14 +58,22 @@ export function HowWeWorkSection() {
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const setStepActive = (activeIdx: number) => {
-      cardRefs.current.forEach((card, idx) => {
-        if (!card) return;
-        const isActive = idx <= activeIdx;
-        card.style.backgroundColor = isActive ? "#1A2C30" : "#FAF6F0";
-        card.style.color = isActive ? "#FEFFE0" : "#1A2C30";
-      });
-    };
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const el = entry.target as HTMLElement;
+            el.style.backgroundColor = "#1A2C30";
+            el.style.color = "#FEFFE0";
+          }
+        });
+      },
+      { threshold: 0.35, rootMargin: "0px 0px -15% 0px" }
+    );
+
+    cardRefs.current.forEach((card) => {
+      if (card) obs.observe(card);
+    });
 
     const ctx = gsap.context(() => {
       if (lineRef.current) {
@@ -84,20 +92,12 @@ export function HowWeWorkSection() {
           }
         );
       }
-
-      const stepEls = gsap.utils.toArray<HTMLElement>(".process-step-card");
-      stepEls.forEach((el, idx) => {
-        ScrollTrigger.create({
-          trigger: el,
-          start: "top 55%",
-          end: "bottom 45%",
-          onEnter: () => setStepActive(idx),
-          onEnterBack: () => setStepActive(idx),
-        });
-      });
     }, sectionRef);
 
-    return () => ctx.revert();
+    return () => {
+      obs.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   return (
