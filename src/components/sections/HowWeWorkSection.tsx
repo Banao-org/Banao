@@ -158,7 +158,11 @@ export function HowWeWorkSection() {
                 }}
                 whileHover={{ scale: 1.02, y: -6, rotate: idx % 2 === 0 ? -1 : 1 }}
                 viewport={{ once: false, amount: 0.3 }}
-                transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                transition={{
+                  backgroundColor: { duration: 0.25, ease: "easeOut" },
+                  color: { duration: 0.25, ease: "easeOut" },
+                  default: { type: "spring", stiffness: 300, damping: 18 },
+                }}
                 className="process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20"
               >
                 {/* Step node */}
