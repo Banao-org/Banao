@@ -128,7 +128,7 @@ export function FlexCarousel() {
               key={service.id}
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => setActiveIndex(idx)}
-              animate={{ flex: isActive ? 3.4 : 1 }}
+              animate={{ flex: isActive ? 3.8 : 1 }}
               whileHover={{ y: -8, scale: 1.015 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] p-7 cursor-pointer shadow-[6px_6px_0px_#1A2C30] hover:shadow-[8px_8px_0px_#D0E86E] transition-shadow ${service.bg} ${service.textColor}`}
@@ -171,7 +171,7 @@ export function FlexCarousel() {
                       <p className="font-mono text-xs uppercase tracking-widest opacity-80 mb-2">
                         {service.tagline}
                       </p>
-                      <h3 className="font-display text-3xl xl:text-4xl font-extrabold leading-none tracking-tight">
+                      <h3 className="font-display text-2xl xl:text-[1.75rem] font-extrabold leading-tight tracking-tight break-words">
                         {service.title}
                       </h3>
                     </div>
