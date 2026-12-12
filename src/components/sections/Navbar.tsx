@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 const NAV_LINKS = [
   { label: "How We Think", href: "#think" },
   { label: "Services", href: "#services" },
+  { label: "Work", href: "#work" },
   { label: "Why Banao!", href: "#why-banao" },
   { label: "Process", href: "#process" },
 ];

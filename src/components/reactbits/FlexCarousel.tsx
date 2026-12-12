@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
+import { ServiceAnimation, ServiceAnimName } from "@/components/ServiceAnimation";
 
 export interface ServiceItem {
   id: string;
+  animName: ServiceAnimName;
   number: string;
   title: string;
   tagline: string;
@@ -20,6 +22,7 @@ export interface ServiceItem {
 const SERVICES: ServiceItem[] = [
   {
     id: "web-dev",
+    animName: "web",
     number: "01",
     title: "WEB DEVELOPMENT",
     tagline: "Fast, custom, zero-bloat.",
@@ -33,6 +36,7 @@ const SERVICES: ServiceItem[] = [
   },
   {
     id: "app-dev",
+    animName: "app",
     number: "02",
     title: "APP DEVELOPMENT",
     tagline: "Pocket-sized powerhouses.",
@@ -46,6 +50,7 @@ const SERVICES: ServiceItem[] = [
   },
   {
     id: "ai-automation",
+    animName: "ai",
     number: "03",
     title: "AI & AUTOMATION",
     tagline: "Leave repetitive work to systems.",
@@ -59,6 +64,7 @@ const SERVICES: ServiceItem[] = [
   },
   {
     id: "data-analytics",
+    animName: "data",
     number: "04",
     title: "DATA & ANALYTICS",
     tagline: "Numbers that actually talk.",
@@ -72,6 +78,7 @@ const SERVICES: ServiceItem[] = [
   },
   {
     id: "integrations",
+    animName: "integrations",
     number: "05",
     title: "INTEGRATIONS & CONSULTING",
     tagline: "Everything connected as one.",
@@ -149,6 +156,7 @@ export function FlexCarousel() {
                     <p className="max-w-md text-base xl:text-lg leading-relaxed opacity-95">
                       {service.description}
                     </p>
+                    <ServiceAnimation name={service.animName} />
                   </motion.div>
                 )}
               </AnimatePresence>
