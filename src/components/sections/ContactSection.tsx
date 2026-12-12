@@ -66,7 +66,7 @@ export function ContactSection() {
                 <span className="block font-mono text-[11px] uppercase tracking-widest text-[#1A2C30]/75">
                   Email Us
                 </span>
-                <span className="block break-all font-display text-sm sm:text-base font-bold text-[#1A2C30]">
+                <span className="block font-sans text-[13px] sm:text-sm font-bold text-[#1A2C30] whitespace-nowrap">
                   banaoandco@gmail.com
                 </span>
               </div>
