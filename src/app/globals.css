@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  --black-pearl: #1A2C30;
+  --strong-cyan: #35C1C2;
+  --cherry-rose: #B5185F;
+  --lime-cream: #D0E86E;
+  --light-yellow: #FEFFE0;
+  --warm-white: #F5EFE6;
+  --warm-cream: #FAF6F0;
+  --warm-beige: #F3ECE1;
+}
+
+@theme inline {
+  --color-black-pearl: var(--black-pearl);
+  --color-blue-lagoon: var(--blue-lagoon);
+  --color-burnt-orange: var(--burnt-orange);
+  --color-lust: var(--lust);
+  --color-copper: var(--copper);
+  --color-warm-white: var(--warm-white);
+  --color-warm-cream: var(--warm-cream);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* Matte grain texture overlay (no metallic/glossy effects) */
+.matte-grain {
+  background-image: radial-gradient(rgba(245, 239, 230, 0.06) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* Subtle organic blob float */
+@keyframes float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0) rotate(6deg);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-14px, 14px, 0) rotate(-6deg);
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 9s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 11s ease-in-out infinite;
+}
+
+.animate-marquee {
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom retro scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F0EA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #35C1C2;
+  border-radius: 9999px;
+  border: 2px solid #F5F0EA;
+}
+
+/* Hide native cursor only when BlobCursor is active */
+html.candy-cursor-active,
+html.candy-cursor-active * {
+  cursor: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-marquee {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,214 @@
+"use client";
+
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
+
+export interface ServiceItem {
+  id: string;
+  number: string;
+  title: string;
+  tagline: string;
+  description: string;
+  applications: string[];
+  bg: string;
+  textColor: string;
+  accentBg: string;
+  accentText: string;
+}
+
+const SERVICES: ServiceItem[] = [
+  {
+    id: "web-dev",
+    number: "01",
+    title: "WEB DEVELOPMENT",
+    tagline: "Fast, custom, zero-bloat.",
+    description:
+      "We build websites, web applications, e-commerce platforms and portals around the way your business works.",
+    applications: ["Distribution", "D2C Brands", "Operations"],
+    bg: "bg-[#35C1C2]",
+    textColor: "text-[#1A2C30]",
+    accentBg: "bg-[#1A2C30]",
+    accentText: "text-[#FEFFE0]",
+  },
+  {
+    id: "app-dev",
+    number: "02",
+    title: "APP DEVELOPMENT",
+    tagline: "Pocket-sized powerhouses.",
+    description:
+      "Mobile applications for your customers and your team, built around your processes.",
+    applications: ["Logistics", "Retail & D2C", "Sales Teams"],
+    bg: "bg-[#FEFFE0]",
+    textColor: "text-[#1A2C30]",
+    accentBg: "bg-[#B5185F]",
+    accentText: "text-[#FEFFE0]",
+  },
+  {
+    id: "ai-automation",
+    number: "03",
+    title: "AI & AUTOMATION",
+    tagline: "Leave repetitive work to systems.",
+    description:
+      "AI and automation that take repetitive work off your team's plate.",
+    applications: ["Sales", "Customer Support", "Back Office"],
+    bg: "bg-[#D0E86E]",
+    textColor: "text-[#1A2C30]",
+    accentBg: "bg-[#B5185F]",
+    accentText: "text-[#FEFFE0]",
+  },
+  {
+    id: "data-analytics",
+    number: "04",
+    title: "DATA & ANALYTICS",
+    tagline: "Numbers that actually talk.",
+    description:
+      "Clear, live views of your numbers, so every team can understand what's happening and act on it.",
+    applications: ["Retail & Distribution", "Manufacturing", "Leadership"],
+    bg: "bg-[#F3ECE1]",
+    textColor: "text-[#1A2C30]",
+    accentBg: "bg-[#35C1C2]",
+    accentText: "text-[#1A2C30]",
+  },
+  {
+    id: "integrations",
+    number: "05",
+    title: "INTEGRATIONS & CONSULTING",
+    tagline: "Everything connected as one.",
+    description:
+      "Your tools connected as one system, plus honest advice on what to build, buy or keep.",
+    applications: ["E-commerce", "Service Businesses", "Consulting"],
+    bg: "bg-[#1A2C30]",
+    textColor: "text-[#FEFFE0]",
+    accentBg: "bg-[#35C1C2]",
+    accentText: "text-[#1A2C30]",
+  },
+];
+
+export function FlexCarousel() {
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+
+  return (
+    <div className="w-full">
+      {/* Desktop Horizontal Flex Carousel */}
+      <div className="hidden lg:flex h-[520px] w-full gap-3">
+        {SERVICES.map((service, idx) => {
+          const isActive = activeIndex === idx;
+          return (
+            <motion.div
+              key={service.id}
+              onMouseEnter={() => setActiveIndex(idx)}
+              onClick={() => setActiveIndex(idx)}
+              animate={{ flex: isActive ? 3.4 : 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#FAF6F0]/15 p-7 cursor-pointer ${service.bg} ${service.textColor}`}
+            >
+              {/* Top row: oversized number + geometric shape */}
+              <div className="flex items-start justify-between">
+                <span className="font-display text-5xl xl:text-6xl font-extrabold tracking-tighter opacity-90">
+                  {service.number}
+                </span>
+                <motion.div
+                  animate={{ rotate: isActive ? 45 : 0, scale: isActive ? 1.1 : 1 }}
+                  transition={{ duration: 0.35 }}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full ${service.accentBg} ${service.accentText}`}
+                >
+                  <ArrowUpRight className="h-5 w-5" />
+                </motion.div>
+              </div>
+
+              {/* Collapsed vertical title when inactive */}
+              {!isActive && (
+                <div className="my-auto flex items-center justify-center">
+                  <span className="font-display text-xl font-bold tracking-wider uppercase [writing-mode:vertical-rl] rotate-180 opacity-90">
+                    {service.title}
+                  </span>
+                </div>
+              )}
+
+              {/* Expanded content */}
+              <AnimatePresence mode="wait">
+                {isActive && (
+                  <motion.div
+                    key={service.id}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    transition={{ duration: 0.3, delay: 0.08 }}
+                    className="mt-auto space-y-5"
+                  >
+                    <div>
+                      <p className="font-mono text-xs uppercase tracking-widest opacity-80 mb-2">
+                        {service.tagline}
+                      </p>
+                      <h3 className="font-display text-3xl xl:text-4xl font-extrabold leading-none tracking-tight">
+                        {service.title}
+                      </h3>
+                    </div>
+
+                    <p className="max-w-md text-base xl:text-lg leading-relaxed opacity-95">
+                      {service.description}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Mobile & Tablet Interactive Accordion Cards */}
+      <div className="flex flex-col gap-3 lg:hidden">
+        {SERVICES.map((service, idx) => {
+          const isActive = activeIndex === idx;
+          return (
+            <div
+              key={service.id}
+              onClick={() => setActiveIndex(idx)}
+              className={`rounded-2xl border-2 border-[#FAF6F0]/15 p-5 transition-colors cursor-pointer ${service.bg} ${service.textColor}`}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <span className="font-display text-3xl font-extrabold">
+                    {service.number}
+                  </span>
+                  <h3 className="font-display text-lg sm:text-xl font-bold">
+                    {service.title}
+                  </h3>
+                </div>
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText} transition-transform ${
+                    isActive ? "rotate-45" : ""
+                  }`}
+                >
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+
+              <AnimatePresence>
+                {isActive && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pt-4 space-y-3">
+                      <p className="font-mono text-xs uppercase tracking-wider opacity-80">
+                        {service.tagline}
+                      </p>
+                      <p className="text-sm sm:text-base leading-relaxed opacity-95">
+                        {service.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
