@@ -110,7 +110,7 @@ export function ContactSection() {
         </div>
 
         {/* Footer */}
-        <footer className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#FAF6F0]/10 pt-8 text-center sm:flex-row sm:text-left">
+        <footer className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-[#FAF6F0]/10 pt-8 text-center">
           <div className="flex items-center">
             <img
               src="/logo.png"
