@@ -133,18 +133,21 @@ export function FlexCarousel() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] p-7 cursor-pointer shadow-[6px_6px_0px_#1A2C30] hover:shadow-[8px_8px_0px_#D0E86E] transition-shadow ${service.bg} ${service.textColor}`}
             >
-              {/* Top row: oversized number + geometric shape */}
+              {/* Top row: oversized number + arrow (only when active) */}
               <div className="flex items-start justify-between">
-                <span className="font-display text-5xl xl:text-6xl font-extrabold tracking-tighter opacity-90">
+                <span className="font-display text-4xl xl:text-5xl font-extrabold tracking-tighter opacity-90">
                   {service.number}
                 </span>
-                <motion.div
-                  animate={{ rotate: isActive ? 45 : 0, scale: isActive ? 1.1 : 1 }}
-                  transition={{ duration: 0.35 }}
-                  className={`flex h-10 w-10 items-center justify-center rounded-full ${service.accentBg} ${service.accentText}`}
-                >
-                  <ArrowUpRight className="h-5 w-5" />
-                </motion.div>
+                {isActive && (
+                  <motion.div
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ rotate: 45, scale: 1.05, opacity: 1 }}
+                    transition={{ duration: 0.25 }}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText}`}
+                  >
+                    <ArrowUpRight className="h-5 w-5" />
+                  </motion.div>
+                )}
               </div>
 
               {/* Collapsed vertical title when inactive */}
