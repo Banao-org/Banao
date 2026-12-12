@@ -166,50 +166,67 @@ export function FlexCarousel() {
         })}
       </div>
 
-      {/* Mobile & Tablet: Auto-visible Cards with Scroll-Triggered Side-to-Side Pop */}
+      {/* Mobile & Tablet: Scroll-Triggered Side-to-Side Pop + Click to Slide Down Info */}
       <div className="flex flex-col gap-4 lg:hidden">
-        {SERVICES.map((service, idx) => (
-          <motion.div
-            key={service.id}
-            initial={{
-              opacity: 0,
-              scale: 0.92,
-              x: idx % 2 === 0 ? -18 : 18,
-              rotate: idx % 2 === 0 ? -2 : 2,
-            }}
-            whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            whileTap={{ scale: 1.03, rotate: idx % 2 === 0 ? -2 : 2 }}
-            transition={{ type: "spring", stiffness: 300, damping: 18 }}
-            className={`rounded-2xl border-[2.5px] border-[#1A2C30] p-5 shadow-[5px_5px_0px_#1A2C30] ${service.bg} ${service.textColor}`}
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <span className="font-display text-3xl font-extrabold">
-                  {service.number}
+        {SERVICES.map((service, idx) => {
+          const isActive = activeIndex === idx;
+          return (
+            <motion.div
+              key={service.id}
+              onClick={() => setActiveIndex(isActive ? -1 : idx)}
+              initial={{
+                opacity: 0,
+                scale: 0.92,
+                x: idx % 2 === 0 ? -18 : 18,
+                rotate: idx % 2 === 0 ? -2 : 2,
+              }}
+              whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className={`rounded-2xl border-[2.5px] border-[#1A2C30] p-5 shadow-[5px_5px_0px_#1A2C30] cursor-pointer ${service.bg} ${service.textColor}`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="shrink-0 font-display text-2xl sm:text-3xl font-extrabold">
+                    {service.number}
+                  </span>
+                  <h3 className="min-w-0 font-display text-base sm:text-xl font-bold leading-tight">
+                    {service.title}
+                  </h3>
+                </div>
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText} transition-transform duration-300 ${
+                    isActive ? "rotate-45" : ""
+                  }`}
+                >
+                  <ArrowUpRight className="h-4 w-4" />
                 </span>
-                <h3 className="font-display text-lg sm:text-xl font-bold">
-                  {service.title}
-                </h3>
               </div>
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText}`}
-              >
-                <ArrowUpRight className="h-4 w-4" />
-              </span>
-            </div>
 
-            <div className="pt-3 space-y-3">
-              <p className="font-mono text-xs uppercase tracking-wider opacity-80">
-                {service.tagline}
-              </p>
-              <p className="text-sm sm:text-base leading-relaxed opacity-95">
-                {service.description}
-              </p>
-              <ServiceAnimation name={service.animName} />
-            </div>
-          </motion.div>
-        ))}
+              <AnimatePresence initial={false}>
+                {isActive && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pt-4 space-y-3">
+                      <p className="font-mono text-xs uppercase tracking-wider opacity-80">
+                        {service.tagline}
+                      </p>
+                      <p className="text-sm sm:text-base leading-relaxed opacity-95">
+                        {service.description}
+                      </p>
+                      <ServiceAnimation name={service.animName} />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
       </div>
     </div>
   );
