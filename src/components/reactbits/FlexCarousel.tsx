@@ -107,8 +107,9 @@ export function FlexCarousel() {
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => setActiveIndex(idx)}
               animate={{ flex: isActive ? 3.4 : 1 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#FAF6F0]/15 p-7 cursor-pointer ${service.bg} ${service.textColor}`}
+              whileHover={{ y: -8, scale: 1.015 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] p-7 cursor-pointer shadow-[6px_6px_0px_#1A2C30] hover:shadow-[8px_8px_0px_#D0E86E] transition-shadow ${service.bg} ${service.textColor}`}
             >
               {/* Top row: oversized number + geometric shape */}
               <div className="flex items-start justify-between">

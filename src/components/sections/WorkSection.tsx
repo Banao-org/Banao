@@ -41,9 +41,13 @@ export function WorkSection() {
             <motion.article
               key={proj.id}
               onClick={() => setActiveProject(proj)}
-              whileHover={{ y: -6, rotate: -0.8 }}
-              transition={{ type: "spring", stiffness: 320, damping: 20 }}
-              className="flex flex-col justify-between rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 shadow-[6px_6px_0px_#35C1C2] hover:shadow-[8px_8px_0px_#B5185F] transition-shadow cursor-pointer"
+              whileHover={{
+                scale: 1.04,
+                y: -12,
+                rotate: -2,
+                transition: { type: "spring", stiffness: 360, damping: 16 },
+              }}
+              className="flex flex-col justify-between rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 shadow-[6px_6px_0px_#35C1C2] hover:z-10 hover:shadow-[10px_10px_0px_#B5185F] transition-shadow cursor-pointer"
             >
               <div>
                 <div className="mb-4 flex items-center justify-between">
