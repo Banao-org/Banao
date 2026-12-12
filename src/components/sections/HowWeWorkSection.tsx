@@ -107,21 +107,14 @@ export function HowWeWorkSection() {
       className="relative overflow-hidden bg-[#35C1C2] py-24 sm:py-32 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
     >
       <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="mb-16 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <span className="inline-block rounded-full bg-[#B5185F] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#FEFFE0] mb-4">
-              05 / How We Work
-            </span>
-            <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-none tracking-tight text-[#1A2C30]">
-              7 Steps.{" "}
-              <span className="text-[#B5185F]">Zero Confusion.</span>
-            </h2>
-          </div>
-
-          <p className="max-w-md text-base sm:text-lg text-[#1A2C30]/80">
-            Let&apos;s build something new together — with a structured,
-            transparent process.
-          </p>
+        <div className="mb-16">
+          <span className="inline-block rounded-full bg-[#B5185F] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#FEFFE0] mb-4">
+            05 / How We Work
+          </span>
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-none tracking-tight text-[#1A2C30]">
+            7 Steps.{" "}
+            <span className="text-[#B5185F]">Zero Confusion.</span>
+          </h2>
         </div>
 
         <div className="relative mx-auto max-w-4xl">
