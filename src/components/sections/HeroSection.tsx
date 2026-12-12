@@ -70,26 +70,26 @@ export function HeroSection() {
 
     if (phase === "typing") {
       if (typedChars < currentWord.length) {
-        schedule(() => setTypedChars((c) => c + 1), 65);
+        schedule(() => setTypedChars((c) => c + 1), 45);
       } else {
         setLogCount(1);
-        schedule(() => setPhase("log"), 200);
+        schedule(() => setPhase("log"), 150);
       }
     } else if (phase === "log") {
       if (logCount < BUILD_LOG_LINES.length) {
-        schedule(() => setLogCount((c) => c + 1), 240);
+        schedule(() => setLogCount((c) => c + 1), 180);
       } else {
-        schedule(() => setPhase("result"), 250);
+        schedule(() => setPhase("result"), 180);
       }
     } else if (phase === "result") {
-      schedule(() => setPhase("exit"), 3500);
+      schedule(() => setPhase("exit"), 2000);
     } else if (phase === "exit") {
       schedule(() => {
         setTypedChars(0);
         setLogCount(0);
         setWordIdx((prev) => (prev + 1) % BUILD_REQUESTS.length);
         setPhase("typing");
-      }, 380);
+      }, 280);
     }
 
     return () => clearTimeout(timer);
