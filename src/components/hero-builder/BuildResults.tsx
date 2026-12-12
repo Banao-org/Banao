@@ -7,7 +7,7 @@ import { RequestId } from "@/content/buildRequests";
 function springPop(delay: number, reduced: boolean) {
   if (reduced) return {};
   return {
-    initial: { opacity: 0, scale: 0.85, y: 12 },
+    initial: { opacity: 0, scale: 0.85, y: 10 },
     animate: { opacity: 1, scale: 1, y: 0 },
     transition: { type: "spring" as const, stiffness: 340, damping: 20, delay },
   };
@@ -59,19 +59,19 @@ export function BuildResultView({
             {...springPop(0, reducedMotion)}
             className="ml-auto max-w-[80%] rounded-xl border-[2px] border-[#1A2C30] bg-[#F5F0EA] px-3 py-2"
           >
-            Can we reschedule delivery to Friday?
+            Where is order #1042?
           </motion.div>
           <motion.div
-            {...springPop(0.12, reducedMotion)}
+            {...springPop(0.15, reducedMotion)}
             className="max-w-[85%] rounded-xl border-[2px] border-[#1A2C30] bg-[#35C1C2] px-3 py-2 font-medium"
           >
-            Done! Delivery #812 moved to Friday 2–5 PM. Confirmation sent.
+            Dispatched! ETA tomorrow 4 PM.
           </motion.div>
           <motion.span
-            {...springPop(0.2, reducedMotion)}
+            {...springPop(0.28, reducedMotion)}
             className="inline-block rounded-full border-[2px] border-[#1A2C30] bg-[#D0E86E] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
           >
-            Auto-reply • Demo data
+            Order #1042 updated ✓ • Demo data
           </motion.span>
         </div>
       );
@@ -92,7 +92,7 @@ export function BuildResultView({
                 10:00 AM
               </div>
               <motion.div
-                {...springPop(0.14, reducedMotion)}
+                {...springPop(0.16, reducedMotion)}
                 className="rounded-lg border-[2px] border-[#1A2C30] bg-[#D0E86E] py-1.5 text-center"
               >
                 02:30 PM ✓
@@ -134,27 +134,32 @@ export function BuildResultView({
 
     case "erp-connection":
       return (
-        <div className="flex items-center justify-between gap-2 py-4 font-mono text-xs font-bold">
-          <motion.div
-            {...springPop(0, reducedMotion)}
-            className="rounded-xl border-[2px] border-[#1A2C30] bg-[#35C1C2] px-3 py-2.5"
-          >
-            Shopify
-          </motion.div>
-          <div className="h-[2.5px] flex-1 bg-[#B5185F]" />
-          <motion.div
-            {...springPop(0.1, reducedMotion)}
-            className="rounded-xl border-[2px] border-[#1A2C30] bg-[#D0E86E] px-3 py-2.5"
-          >
-            ERPNext
-          </motion.div>
-          <div className="h-[2.5px] flex-1 bg-[#B5185F]" />
-          <motion.div
-            {...springPop(0.2, reducedMotion)}
-            className="rounded-xl border-[2px] border-[#1A2C30] bg-[#F5F0EA] px-3 py-2.5"
-          >
-            Accounts
-          </motion.div>
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 font-mono text-xs font-bold">
+            <motion.div
+              {...springPop(0, reducedMotion)}
+              className="rounded-xl border-[2px] border-[#1A2C30] bg-[#35C1C2] px-3 py-2"
+            >
+              Inventory
+            </motion.div>
+            <div className="h-[2.5px] flex-1 bg-[#B5185F]" />
+            <motion.div
+              {...springPop(0.1, reducedMotion)}
+              className="rounded-xl border-[2px] border-[#1A2C30] bg-[#B5185F] px-3 py-2 text-[#FEFFE0]"
+            >
+              ERP Hub
+            </motion.div>
+            <div className="h-[2.5px] flex-1 bg-[#B5185F]" />
+            <motion.div
+              {...springPop(0.2, reducedMotion)}
+              className="rounded-xl border-[2px] border-[#1A2C30] bg-[#D0E86E] px-3 py-2"
+            >
+              Finance ✓
+            </motion.div>
+          </div>
+          <p className="font-mono text-[10px] text-[#1A2C30]/70">
+            Sales order → Inventory -1 → Invoice synced (Demo data)
+          </p>
         </div>
       );
 

@@ -9,6 +9,7 @@ export type RequestId =
 export interface BuildRequestItem {
   id: RequestId;
   label: string;
+  fileName: string;
   service:
     | "Web Development"
     | "App Development"
@@ -25,10 +26,40 @@ export const BUILD_LOG_LINES = [
 ];
 
 export const BUILD_REQUESTS: BuildRequestItem[] = [
-  { id: "customer-portal", label: "customer portal", service: "Web Development" },
-  { id: "ai-chatbot", label: "AI chatbot", service: "AI & Automation" },
-  { id: "booking-app", label: "booking app", service: "App Development" },
-  { id: "sales-dashboard", label: "sales dashboard", service: "Data & Analytics" },
-  { id: "erp-connection", label: "ERP connection", service: "Integrations & Consulting" },
-  { id: "company-website", label: "company website", service: "Web Development" },
+  {
+    id: "customer-portal",
+    label: "customer portal",
+    fileName: "customer-portal.app",
+    service: "Web Development",
+  },
+  {
+    id: "ai-chatbot",
+    label: "AI chatbot",
+    fileName: "ai-chatbot.chat",
+    service: "AI & Automation",
+  },
+  {
+    id: "booking-app",
+    label: "booking app",
+    fileName: "booking-app.apk",
+    service: "App Development",
+  },
+  {
+    id: "sales-dashboard",
+    label: "sales dashboard",
+    fileName: "sales-dashboard.app",
+    service: "Data & Analytics",
+  },
+  {
+    id: "erp-connection",
+    label: "ERP connection",
+    fileName: "erp-system.flow",
+    service: "Integrations & Consulting",
+  },
+  {
+    id: "company-website",
+    label: "company website",
+    fileName: "company-website.web",
+    service: "Web Development",
+  },
 ];

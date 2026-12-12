@@ -1,143 +1,118 @@
 "use client";
 
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowDownRight, RotateCcw } from "lucide-react";
+import { ArrowDownRight } from "lucide-react";
 import { MagneticButton } from "@/components/reactbits/MagneticButton";
-import {
-  BUILD_LOG_LINES,
-  BUILD_REQUESTS,
-  BuildRequestItem,
-} from "@/content/buildRequests";
-import { BuildResultView } from "@/components/hero-builder/BuildResults";
+import { BUILD_LOG_LINES, BUILD_REQUESTS } from "@/content/buildRequests";
 
-type BuildPhase = "idle" | "building" | "done";
+const BuildResultView = dynamic(
+  () =>
+    import("@/components/hero-builder/BuildResults").then(
+      (m) => m.BuildResultView
+    ),
+  { ssr: false }
+);
 
-const TypewriterBlank = memo(function TypewriterBlank({
-  reducedMotion,
-}: {
-  reducedMotion: boolean;
-}) {
-  const [typedText, setTypedText] = useState("customer portal");
-  const spanRef = useRef<HTMLSpanElement | null>(null);
+type LoopPhase = "typing" | "log" | "result" | "exit";
+
+export function HeroSection() {
+  const [wordIdx, setWordIdx] = useState(0);
+  const [typedChars, setTypedChars] = useState(0);
+  const [phase, setPhase] = useState<LoopPhase>("typing");
+  const [logCount, setLogCount] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const isVisibleRef = useRef(true);
 
   useEffect(() => {
-    if (reducedMotion) {
-      setTypedText("customer portal");
-      return;
-    }
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setReducedMotion(rm);
 
-    let isVisible = true;
     const obs = new IntersectionObserver(
       ([entry]) => {
-        isVisible = entry.isIntersecting;
+        isVisibleRef.current = entry.isIntersecting;
       },
       { threshold: 0.05 }
     );
-    if (spanRef.current) obs.observe(spanRef.current);
-
-    let wordIdx = 0;
-    let charIdx = 0;
-    let deleting = false;
-
-    const tick = setInterval(() => {
-      if (!isVisible || document.hidden) return;
-      const target = BUILD_REQUESTS[wordIdx].label;
-      if (!deleting) {
-        charIdx++;
-        setTypedText(target.slice(0, charIdx));
-        if (charIdx >= target.length) deleting = true;
-      } else {
-        charIdx--;
-        setTypedText(target.slice(0, charIdx));
-        if (charIdx <= 0) {
-          deleting = false;
-          wordIdx = (wordIdx + 1) % BUILD_REQUESTS.length;
-        }
-      }
-    }, 95);
-
-    return () => {
-      obs.disconnect();
-      clearInterval(tick);
-    };
-  }, [reducedMotion]);
-
-  return (
-    <span
-      ref={spanRef}
-      className="border-b-2 border-[#B5185F] text-[#B5185F]"
-    >
-      {typedText || " "}
-    </span>
-  );
-});
-
-export function HeroSection() {
-  const [selected, setSelected] = useState<BuildRequestItem | null>(null);
-  const [phase, setPhase] = useState<BuildPhase>("idle");
-  const [logCount, setLogCount] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const buildTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    setReducedMotion(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-    return () => {
-      if (buildTimerRef.current) clearInterval(buildTimerRef.current);
-    };
+    if (sectionRef.current) obs.observe(sectionRef.current);
+    return () => obs.disconnect();
   }, []);
 
-  const startBuild = (item: BuildRequestItem) => {
-    if (buildTimerRef.current) {
-      clearInterval(buildTimerRef.current);
-      buildTimerRef.current = null;
-    }
+  // Reduced motion: simple 5s cross-fade between finished frames
+  useEffect(() => {
+    if (!reducedMotion) return;
+    setPhase("result");
+    const t = setInterval(() => {
+      if (!isVisibleRef.current || document.hidden) return;
+      setWordIdx((prev) => (prev + 1) % BUILD_REQUESTS.length);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [reducedMotion]);
 
-    setSelected(item);
-    if (reducedMotion) {
-      setPhase("done");
-      return;
-    }
+  // Single state-machine loop for typing -> log -> result -> exit -> next word
+  useEffect(() => {
+    if (reducedMotion) return;
+    const currentWord = BUILD_REQUESTS[wordIdx].label;
+    let timer: ReturnType<typeof setTimeout>;
 
-    setPhase("building");
-    setLogCount(1);
-
-    const isMobile = window.innerWidth < 768;
-    const stepMs = isMobile ? 450 : 650;
-
-    let step = 1;
-    buildTimerRef.current = setInterval(() => {
-      step++;
-      if (step <= BUILD_LOG_LINES.length) {
-        setLogCount(step);
-      } else {
-        if (buildTimerRef.current) {
-          clearInterval(buildTimerRef.current);
-          buildTimerRef.current = null;
+    const schedule = (fn: () => void, ms: number) => {
+      timer = setTimeout(() => {
+        if (!isVisibleRef.current || document.hidden) {
+          schedule(fn, 250);
+          return;
         }
-        setPhase("done");
+        fn();
+      }, ms);
+    };
+
+    if (phase === "typing") {
+      if (typedChars < currentWord.length) {
+        schedule(() => setTypedChars((c) => c + 1), 65);
+      } else {
+        setLogCount(1);
+        schedule(() => setPhase("log"), 200);
       }
-    }, stepMs);
-  };
-
-  const handleReset = () => {
-    if (buildTimerRef.current) {
-      clearInterval(buildTimerRef.current);
-      buildTimerRef.current = null;
+    } else if (phase === "log") {
+      if (logCount < BUILD_LOG_LINES.length) {
+        schedule(() => setLogCount((c) => c + 1), 240);
+      } else {
+        schedule(() => setPhase("result"), 250);
+      }
+    } else if (phase === "result") {
+      schedule(() => setPhase("exit"), 3500);
+    } else if (phase === "exit") {
+      schedule(() => {
+        setTypedChars(0);
+        setLogCount(0);
+        setWordIdx((prev) => (prev + 1) % BUILD_REQUESTS.length);
+        setPhase("typing");
+      }, 380);
     }
-    setSelected(null);
-    setPhase("idle");
-    setLogCount(0);
-  };
 
-  const activeItem = selected ?? BUILD_REQUESTS[0];
+    return () => clearTimeout(timer);
+  }, [phase, typedChars, logCount, wordIdx, reducedMotion]);
+
+  const activeItem = BUILD_REQUESTS[wordIdx];
+  const displayTyped = reducedMotion
+    ? activeItem.label
+    : activeItem.label.slice(0, typedChars);
 
   return (
-    <section className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-28 pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]">
+    <section
+      ref={sectionRef}
+      className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-[#F5F0EA] pt-28 pb-16 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
+    >
+      {/* Screen-reader static description */}
+      <p className="sr-only">
+        Banao! &amp; Co. builds customer portals, AI chatbots, booking apps,
+        sales dashboards, ERP connections, and company websites.
+      </p>
+
       <div className="mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-12">
-        {/* Left Side: Headline, Request Bar, Chips & CTAs */}
+        {/* Left Side: Headline, Request Bar, Passive Chips & CTAs */}
         <div className="lg:col-span-6 space-y-6">
           <div>
             <h1 className="font-display text-4xl sm:text-5xl xl:text-[3.5rem] font-extrabold leading-[1.02] tracking-tight">
@@ -154,73 +129,54 @@ export function HeroSection() {
           <div className="rounded-2xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] px-5 py-4 shadow-[6px_6px_0px_#35C1C2]">
             <p className="font-mono text-sm sm:text-base font-bold">
               My business needs a{" "}
-              {selected ? (
-                <span className="border-b-2 border-[#B5185F] text-[#B5185F]">
-                  {selected.label}
-                </span>
-              ) : (
-                <TypewriterBlank reducedMotion={reducedMotion} />
-              )}
+              <span className="border-b-2 border-[#B5185F] text-[#B5185F]">
+                {displayTyped || " "}
+              </span>
             </p>
           </div>
 
-          {/* 6 Clickable Chips */}
+          {/* 6 Passive Indicator Chips */}
           <div className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
-            {BUILD_REQUESTS.map((item) => {
-              const isSelected = selected?.id === item.id;
+            {BUILD_REQUESTS.map((item, idx) => {
+              const isActive = idx === wordIdx;
               return (
-                <button
+                <span
                   key={item.id}
-                  type="button"
-                  onClick={() => startBuild(item)}
-                  className={`shrink-0 rounded-full border-[2px] border-[#1A2C30] px-3.5 py-1.5 font-mono text-xs font-bold transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-[#D0E86E] text-[#1A2C30]"
-                      : "bg-[#FEFFE0] text-[#1A2C30] hover:bg-[#35C1C2]/30"
+                  className={`shrink-0 rounded-full border-[2px] border-[#1A2C30] px-3.5 py-1.5 font-mono text-xs font-bold transition-colors ${
+                    isActive
+                      ? "bg-[#D0E86E] text-[#1A2C30] shadow-[3px_3px_0px_#1A2C30]"
+                      : "bg-[#FEFFE0] text-[#1A2C30]/75"
                   }`}
                 >
                   {item.label}
-                </button>
+                </span>
               );
             })}
           </div>
 
-          {/* Cherry "Banao! →" Button + Smaller Existing CTAs */}
-          <div className="space-y-4 pt-1">
-            <button
-              type="button"
-              onClick={() => startBuild(activeItem)}
-              className="inline-flex items-center gap-2 rounded-full border-[2.5px] border-[#1A2C30] bg-[#B5185F] px-7 py-3 font-display text-base font-extrabold text-[#FEFFE0] shadow-[5px_5px_0px_#1A2C30] transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+          {/* Existing CTAs */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <MagneticButton
+              href="#contact"
+              variant="primary"
+              className="!px-5 !py-2.5 !text-xs"
             >
-              Banao! →
-            </button>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <MagneticButton
-                href="#contact"
-                variant="primary"
-                className="!px-5 !py-2.5 !text-xs"
-              >
-                LET&apos;S BUILD SOMETHING
-                <ArrowDownRight className="h-4 w-4" />
-              </MagneticButton>
-              <MagneticButton
-                href="#services"
-                variant="secondary"
-                className="!px-5 !py-2.5 !text-xs"
-              >
-                EXPLORE SERVICES
-              </MagneticButton>
-            </div>
+              LET&apos;S BUILD SOMETHING
+              <ArrowDownRight className="h-4 w-4" />
+            </MagneticButton>
+            <MagneticButton
+              href="#services"
+              variant="secondary"
+              className="!px-5 !py-2.5 !text-xs"
+            >
+              EXPLORE SERVICES
+            </MagneticButton>
           </div>
         </div>
 
-        {/* Right Side: Large Outlined Build Window */}
+        {/* Right Side: Autonomous Build Window */}
         <div className="lg:col-span-6">
-          <div
-            aria-live="polite"
-            className="rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] shadow-[6px_6px_0px_#B5185F] overflow-hidden"
-          >
+          <div className="rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] shadow-[6px_6px_0px_#B5185F] overflow-hidden">
             {/* Title Bar */}
             <div className="flex items-center justify-between border-b-[2.5px] border-[#1A2C30] bg-[#F5F0EA] px-4 py-3">
               <div className="flex items-center gap-1.5">
@@ -229,25 +185,14 @@ export function HeroSection() {
                 <span className="h-3 w-3 rounded-full border border-[#1A2C30] bg-[#35C1C2]" />
               </div>
               <span className="font-mono text-xs font-bold uppercase text-[#1A2C30]">
-                {selected ? selected.label : "build-window"}
+                {activeItem.fileName}
               </span>
-              {phase === "done" ? (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#B5185F] hover:underline cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Build another
-                </button>
-              ) : (
-                <span className="w-12" />
-              )}
+              <span className="w-10" />
             </div>
 
             {/* Window Body */}
             <div className="min-h-[300px] p-6 flex flex-col justify-between">
-              {phase === "idle" && (
+              {phase === "typing" && (
                 <div
                   style={{
                     backgroundImage:
@@ -257,13 +202,13 @@ export function HeroSection() {
                   className="flex flex-1 items-center justify-center rounded-2xl border-2 border-dashed border-[#1A2C30]/25 p-6"
                 >
                   <p className="font-mono text-sm text-[#1A2C30]/70">
-                    waiting for your request...
+                    preparing {activeItem.label}...
                     <span className="ml-1 inline-block h-4 w-2 bg-[#B5185F] animate-pulse align-middle" />
                   </p>
                 </div>
               )}
 
-              {phase === "building" && (
+              {phase === "log" && (
                 <div className="flex-1 rounded-2xl bg-[#1A2C30] p-5 font-mono text-xs sm:text-sm text-[#FEFFE0] space-y-2.5">
                   {BUILD_LOG_LINES.slice(0, logCount).map((line, idx) => (
                     <motion.div
@@ -279,22 +224,26 @@ export function HeroSection() {
               )}
 
               <AnimatePresence mode="wait">
-                {phase === "done" && selected && (
+                {(phase === "result" || phase === "exit") && (
                   <motion.div
-                    key={selected.id}
+                    key={activeItem.id}
                     initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                    animate={
+                      phase === "exit"
+                        ? { opacity: 0, scale: 0.94 }
+                        : { opacity: 1, scale: 1 }
+                    }
                     transition={{ type: "spring", stiffness: 300, damping: 22 }}
                     className="flex flex-1 flex-col justify-between space-y-5"
                   >
                     <BuildResultView
-                      id={selected.id}
+                      id={activeItem.id}
                       reducedMotion={reducedMotion}
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1A2C30]/15 pt-4">
                       <span className="rounded-full border-[2px] border-[#1A2C30] bg-[#D0E86E] px-3 py-1 font-mono text-[11px] font-bold">
-                        Built with: {selected.service}
+                        Built with: {activeItem.service}
                       </span>
                       <a
                         href="#contact"
