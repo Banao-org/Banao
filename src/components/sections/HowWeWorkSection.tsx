@@ -145,16 +145,21 @@ export function HowWeWorkSection() {
                   scale: 0.92,
                   x: idx % 2 === 0 ? -18 : 18,
                   rotate: idx % 2 === 0 ? -1.5 : 1.5,
-                }}
-                whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
-                whileHover={{ scale: 1.02, y: -6, rotate: idx % 2 === 0 ? -1 : 1 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ type: "spring", stiffness: 300, damping: 18 }}
-                style={{
                   backgroundColor: idx === 0 ? "#1A2C30" : "#FAF6F0",
                   color: idx === 0 ? "#FEFFE0" : "#1A2C30",
                 }}
-                className="process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20 transition-colors duration-300"
+                whileInView={{
+                  opacity: 1,
+                  scale: 1,
+                  x: 0,
+                  rotate: 0,
+                  backgroundColor: "#1A2C30",
+                  color: "#FEFFE0",
+                }}
+                whileHover={{ scale: 1.02, y: -6, rotate: idx % 2 === 0 ? -1 : 1 }}
+                viewport={{ once: false, amount: 0.3 }}
+                transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                className="process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20"
               >
                 {/* Step node */}
                 <div className="absolute left-3.5 top-7 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E] sm:left-5.5" />
