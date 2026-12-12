@@ -22,18 +22,13 @@ export function WorkSection() {
       className="relative bg-[#F5F0EA] py-24 sm:py-32 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
     >
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <span className="inline-block rounded-full border-[2px] border-[#1A2C30] bg-[#D0E86E] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#1A2C30] mb-4">
-              Selected Work
-            </span>
-            <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-none tracking-tight">
-              Built to <span className="text-[#B5185F]">Actually Work.</span>
-            </h2>
-          </div>
-          <p className="max-w-md text-base sm:text-lg text-[#1A2C30]/80">
-            Click any project to inspect the build details.
-          </p>
+        <div className="mb-12">
+          <span className="inline-block rounded-full border-[2px] border-[#1A2C30] bg-[#D0E86E] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#1A2C30] mb-4">
+            Selected Work
+          </span>
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-none tracking-tight">
+            Built to <span className="text-[#B5185F]">Actually Work.</span>
+          </h2>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
