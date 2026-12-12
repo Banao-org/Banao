@@ -27,9 +27,9 @@ const baloo2 = Baloo_2({
 });
 
 export const metadata: Metadata = {
-  title: "Banao! & Co. — Technology That Makes Your Business Better",
+  title: "Banao! & Co. | Technology That Makes Your Business Better",
   description:
-    "Creative technology and digital solutions agency. Hum technology ko simple banate hain — web, mobile apps, AI & automation, data analytics, and integrations.",
+    "Creative technology and digital solutions agency. We make technology simple: web, mobile apps, AI & automation, data analytics, and integrations.",
   keywords: [
     "Banao & Co",
     "creative technology agency",
