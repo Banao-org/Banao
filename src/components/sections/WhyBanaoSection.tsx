@@ -63,10 +63,16 @@ export function WhyBanaoSection() {
           {PILLARS.map((pillar, idx) => (
             <motion.div
               key={pillar.num}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{
+                opacity: 0,
+                scale: 0.9,
+                y: 28,
+                x: idx % 2 === 0 ? -18 : 18,
+                rotate: idx % 2 === 0 ? -2.5 : 2.5,
+              }}
+              whileInView={{ opacity: 1, scale: 1, y: 0, x: 0, rotate: 0 }}
               viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              transition={{ type: "spring", stiffness: 320, damping: 16 }}
               whileHover={{
                 scale: 1.05,
                 y: -14,
