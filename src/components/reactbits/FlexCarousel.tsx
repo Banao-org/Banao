@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { ServiceAnimation, ServiceAnimName } from "@/components/ServiceAnimation";
@@ -94,6 +94,28 @@ const SERVICES: ServiceItem[] = [
 
 export function FlexCarousel() {
   const [activeIndex, setActiveIndex] = useState<number>(0);
+  const mobileCardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Auto-slide-down the service card currently in view on mobile
+  useEffect(() => {
+    if (window.innerWidth >= 1024) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number((entry.target as HTMLElement).dataset.idx);
+            if (!Number.isNaN(idx)) setActiveIndex(idx);
+          }
+        });
+      },
+      { rootMargin: "-35% 0px -35% 0px", threshold: 0.1 }
+    );
+
+    mobileCardRefs.current.forEach((el) => {
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+  }, []);
 
   return (
     <div className="w-full">
@@ -173,6 +195,10 @@ export function FlexCarousel() {
           return (
             <motion.div
               key={service.id}
+              ref={(el) => {
+                mobileCardRefs.current[idx] = el;
+              }}
+              data-idx={idx}
               onClick={() => setActiveIndex(isActive ? -1 : idx)}
               initial={{
                 opacity: 0,
