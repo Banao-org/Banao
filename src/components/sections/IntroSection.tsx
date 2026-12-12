@@ -55,7 +55,7 @@ export function IntroSection() {
 
           <div className="lg:col-span-5 flex flex-col justify-center gap-4 border-t border-[#FAF6F0]/15 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <p className="text-base sm:text-lg leading-relaxed text-[#F5EFE6]/85">
-              What takes hours today, we make happen in minutes — by mapping
+              What takes hours today, we make happen in minutes by mapping
               your actual workflows first.
             </p>
           </div>
