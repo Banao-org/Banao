@@ -115,7 +115,7 @@ export function ContactSection() {
             <img
               src="/logo.png"
               alt="Banao! & Co."
-              className="h-20 sm:h-24 w-auto object-contain"
+              className="h-24 sm:h-28 w-auto object-contain"
             />
           </div>
           <p className="font-mono text-xs text-[#F5EFE6]/60">
