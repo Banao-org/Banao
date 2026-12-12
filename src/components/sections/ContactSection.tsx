@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
+import { motion } from "motion/react";
 import { Mail, Phone, ArrowUpRight } from "lucide-react";
-import { MetaBalls } from "@/components/reactbits/MetaBalls";
 import { MagneticButton } from "@/components/reactbits/MagneticButton";
 import { TextScatter } from "@/components/reactbits/TextScatter";
 
@@ -12,10 +12,21 @@ export function ContactSection() {
       id="contact"
       className="relative overflow-hidden bg-[#F3ECE1] pt-24 pb-14 px-4 sm:px-6 lg:px-10 text-[#1A2C30]"
     >
-      <MetaBalls className="opacity-45" />
-
       <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="rounded-[2.5rem] border-2 border-[#1A2C30] bg-[#F3ECE1] p-8 sm:p-14 lg:p-20 shadow-[10px_10px_0px_#B5185F] text-[#1A2C30]">
+        <div className="relative">
+          {/* Separate Cherry Rose offset shadow block (no box-shadow repaint) */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-[2.5rem] bg-[#B5185F]"
+          />
+          {/* Animated background plate */}
+          <motion.div
+            initial={{ scale: 0.96, opacity: 0 }}
+            whileInView={{ scale: 1, opacity: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+            className="relative rounded-[2.5rem] border-2 border-[#1A2C30] bg-[#F3ECE1] p-8 sm:p-14 lg:p-20 text-[#1A2C30]"
+          >
           <span className="inline-block rounded-full bg-[#D0E86E] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#1A2C30] mb-6">
             06 / Final CTA
           </span>
@@ -95,6 +106,7 @@ export function ContactSection() {
               </div>
             </a>
           </div>
+          </motion.div>
         </div>
 
         {/* Footer */}

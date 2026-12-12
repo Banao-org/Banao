@@ -54,9 +54,20 @@ const PROCESS_STEPS = [
 export function HowWeWorkSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const lineRef = useRef<HTMLDivElement | null>(null);
-  const [activeStep, setActiveStep] = useState(0);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
+    const setStepActive = (activeIdx: number) => {
+      cardRefs.current.forEach((card, idx) => {
+        if (!card) return;
+        const isActive = idx === activeIdx;
+        card.classList.toggle("bg-[#1A2C30]", isActive);
+        card.classList.toggle("text-[#FEFFE0]", isActive);
+        card.classList.toggle("bg-[#FAF6F0]", !isActive);
+        card.classList.toggle("text-[#1A2C30]", !isActive);
+      });
+    };
+
     const ctx = gsap.context(() => {
       if (lineRef.current) {
         gsap.fromTo(
@@ -69,7 +80,7 @@ export function HowWeWorkSection() {
               trigger: sectionRef.current,
               start: "top 35%",
               end: "bottom 75%",
-              scrub: 0.6,
+              scrub: 0.4,
             },
           }
         );
@@ -81,8 +92,8 @@ export function HowWeWorkSection() {
           trigger: el,
           start: "top 55%",
           end: "bottom 45%",
-          onEnter: () => setActiveStep(idx),
-          onEnterBack: () => setActiveStep(idx),
+          onEnter: () => setStepActive(idx),
+          onEnterBack: () => setStepActive(idx),
         });
       });
     }, sectionRef);
@@ -124,54 +135,43 @@ export function HowWeWorkSection() {
           </div>
 
           <div className="space-y-6">
-            {PROCESS_STEPS.map((step, idx) => {
-              const isActive = activeStep === idx;
-              return (
-                <div
-                  key={step.num}
-                  onClick={() => setActiveStep(idx)}
-                  className={`process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 p-6 sm:p-8 pl-16 sm:pl-20 transition-[background-color,border-color,box-shadow] duration-500 ease-out cursor-pointer ${
-                    isActive
-                      ? "border-[#1A2C30] bg-[#1A2C30] text-[#FEFFE0] shadow-[6px_6px_0px_#35C1C2]"
-                      : "border-[#1A2C30]/15 bg-[#FAF6F0] text-[#1A2C30] hover:border-[#35C1C2]"
-                  }`}
-                >
-                  {/* Step node */}
-                  <div
-                    className={`absolute left-3.5 top-7 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors sm:left-5.5 ${
-                      isActive
-                        ? "border-[#1A2C30] bg-[#D0E86E] scale-125"
-                        : "border-[#FAF6F0]/40 bg-[#35C1C2]"
-                    }`}
-                  />
+            {PROCESS_STEPS.map((step, idx) => (
+              <div
+                key={step.num}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
+                className={`process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20 ${
+                  idx === 0
+                    ? "bg-[#1A2C30] text-[#FEFFE0]"
+                    : "bg-[#FAF6F0] text-[#1A2C30]"
+                }`}
+              >
+                {/* Step node */}
+                <div className="absolute left-3.5 top-7 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E] sm:left-5.5" />
 
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <div className="flex items-baseline gap-3">
-                        <span
-                          className={`font-display text-2xl sm:text-3xl font-extrabold transition-colors ${
-                            isActive ? "text-[#D0E86E]" : "text-[#B5185F]"
-                          }`}
-                        >
-                          {step.num}
-                        </span>
-                        <h3 className="font-display text-2xl sm:text-3xl font-bold">
-                          {step.title}
-                        </h3>
-                      </div>
-
-                      <span className="rounded-full bg-[#B5185F] px-3 py-1 font-mono text-[11px] text-[#FEFFE0]">
-                        {step.hinglish}
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-display text-2xl sm:text-3xl font-extrabold text-[#B5185F]">
+                        {step.num}
                       </span>
+                      <h3 className="font-display text-2xl sm:text-3xl font-bold">
+                        {step.title}
+                      </h3>
                     </div>
 
-                    <p className="text-base sm:text-lg leading-relaxed opacity-85">
-                      {step.desc}
-                    </p>
+                    <span className="rounded-full bg-[#B5185F] px-3 py-1 font-mono text-[11px] text-[#FEFFE0]">
+                      {step.hinglish}
+                    </span>
                   </div>
+
+                  <p className="text-base sm:text-lg leading-relaxed opacity-85">
+                    {step.desc}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
       </div>
