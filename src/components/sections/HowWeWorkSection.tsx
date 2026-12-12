@@ -61,11 +61,9 @@ export function HowWeWorkSection() {
     const setStepActive = (activeIdx: number) => {
       cardRefs.current.forEach((card, idx) => {
         if (!card) return;
-        const isActive = idx === activeIdx;
-        card.classList.toggle("bg-[#1A2C30]", isActive);
-        card.classList.toggle("text-[#FEFFE0]", isActive);
-        card.classList.toggle("bg-[#FAF6F0]", !isActive);
-        card.classList.toggle("text-[#1A2C30]", !isActive);
+        const isActive = idx <= activeIdx;
+        card.style.backgroundColor = isActive ? "#1A2C30" : "#FAF6F0";
+        card.style.color = isActive ? "#FEFFE0" : "#1A2C30";
       });
     };
 
@@ -149,13 +147,14 @@ export function HowWeWorkSection() {
                   rotate: idx % 2 === 0 ? -1.5 : 1.5,
                 }}
                 whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
+                whileHover={{ scale: 1.02, y: -6, rotate: idx % 2 === 0 ? -1 : 1 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ type: "spring", stiffness: 300, damping: 18 }}
-                className={`process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20 ${
-                  idx === 0
-                    ? "bg-[#1A2C30] text-[#FEFFE0]"
-                    : "bg-[#FAF6F0] text-[#1A2C30]"
-                }`}
+                style={{
+                  backgroundColor: idx === 0 ? "#1A2C30" : "#FAF6F0",
+                  color: idx === 0 ? "#FEFFE0" : "#1A2C30",
+                }}
+                className="process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20 transition-colors duration-300"
               >
                 {/* Step node */}
                 <div className="absolute left-3.5 top-7 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E] sm:left-5.5" />

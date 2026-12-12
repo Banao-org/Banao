@@ -38,6 +38,7 @@ export function IntroSection() {
         <motion.div
           initial={{ scale: 0.94, opacity: 0, y: 30 }}
           whileInView={{ scale: 1, opacity: 1, y: 0 }}
+          whileHover={{ scale: 1.02, y: -6, rotate: -0.5 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="mt-12 grid gap-6 rounded-3xl border-2 border-[#1A2C30] bg-[#1A2C30] p-8 sm:p-12 lg:grid-cols-12 shadow-[8px_8px_0px_#35C1C2]"
