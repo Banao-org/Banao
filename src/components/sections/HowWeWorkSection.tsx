@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion } from "motion/react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -136,11 +137,20 @@ export function HowWeWorkSection() {
 
           <div className="space-y-6">
             {PROCESS_STEPS.map((step, idx) => (
-              <div
+              <motion.div
                 key={step.num}
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
+                initial={{
+                  opacity: 0,
+                  scale: 0.92,
+                  x: idx % 2 === 0 ? -18 : 18,
+                  rotate: idx % 2 === 0 ? -1.5 : 1.5,
+                }}
+                whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ type: "spring", stiffness: 300, damping: 18 }}
                 className={`process-step-card relative flex items-start gap-6 sm:gap-10 rounded-3xl border-2 border-[#1A2C30] p-6 sm:p-8 pl-16 sm:pl-20 ${
                   idx === 0
                     ? "bg-[#1A2C30] text-[#FEFFE0]"
@@ -170,7 +180,7 @@ export function HowWeWorkSection() {
                     {step.desc}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>

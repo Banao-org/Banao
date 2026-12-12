@@ -166,57 +166,50 @@ export function FlexCarousel() {
         })}
       </div>
 
-      {/* Mobile & Tablet Interactive Accordion Cards */}
-      <div className="flex flex-col gap-3 lg:hidden">
-        {SERVICES.map((service, idx) => {
-          const isActive = activeIndex === idx;
-          return (
-            <div
-              key={service.id}
-              onClick={() => setActiveIndex(idx)}
-              className={`rounded-2xl border-2 border-[#FAF6F0]/15 p-5 transition-colors cursor-pointer ${service.bg} ${service.textColor}`}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <span className="font-display text-3xl font-extrabold">
-                    {service.number}
-                  </span>
-                  <h3 className="font-display text-lg sm:text-xl font-bold">
-                    {service.title}
-                  </h3>
-                </div>
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText} transition-transform ${
-                    isActive ? "rotate-45" : ""
-                  }`}
-                >
-                  <ArrowUpRight className="h-4 w-4" />
+      {/* Mobile & Tablet: Auto-visible Cards with Scroll-Triggered Side-to-Side Pop */}
+      <div className="flex flex-col gap-4 lg:hidden">
+        {SERVICES.map((service, idx) => (
+          <motion.div
+            key={service.id}
+            initial={{
+              opacity: 0,
+              scale: 0.92,
+              x: idx % 2 === 0 ? -18 : 18,
+              rotate: idx % 2 === 0 ? -2 : 2,
+            }}
+            whileInView={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            whileTap={{ scale: 1.03, rotate: idx % 2 === 0 ? -2 : 2 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className={`rounded-2xl border-[2.5px] border-[#1A2C30] p-5 shadow-[5px_5px_0px_#1A2C30] ${service.bg} ${service.textColor}`}
+          >
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span className="font-display text-3xl font-extrabold">
+                  {service.number}
                 </span>
+                <h3 className="font-display text-lg sm:text-xl font-bold">
+                  {service.title}
+                </h3>
               </div>
-
-              <AnimatePresence>
-                {isActive && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="pt-4 space-y-3">
-                      <p className="font-mono text-xs uppercase tracking-wider opacity-80">
-                        {service.tagline}
-                      </p>
-                      <p className="text-sm sm:text-base leading-relaxed opacity-95">
-                        {service.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${service.accentBg} ${service.accentText}`}
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
             </div>
-          );
-        })}
+
+            <div className="pt-3 space-y-3">
+              <p className="font-mono text-xs uppercase tracking-wider opacity-80">
+                {service.tagline}
+              </p>
+              <p className="text-sm sm:text-base leading-relaxed opacity-95">
+                {service.description}
+              </p>
+              <ServiceAnimation name={service.animName} />
+            </div>
+          </motion.div>
+        ))}
       </div>
     </div>
   );
