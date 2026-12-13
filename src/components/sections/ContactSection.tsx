@@ -54,7 +54,7 @@ export function ContactSection() {
           </div>
 
           {/* Direct Contact Details from Brochure */}
-          <div className="mt-14 grid gap-6 border-t border-[#1A2C30]/15 pt-10 sm:grid-cols-3">
+          <div className="mt-12 sm:mt-14 grid gap-4 sm:gap-6 border-t border-[#1A2C30]/15 pt-8 sm:pt-10 md:grid-cols-2 lg:grid-cols-3">
             <a
               href="mailto:banaoandco@gmail.com"
               className="group flex items-center gap-4 rounded-2xl border-2 border-[#1A2C30] bg-[#35C1C2] p-5 text-[#1A2C30] transition-transform hover:-translate-y-1"

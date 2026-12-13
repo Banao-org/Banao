@@ -41,7 +41,7 @@ export function IntroSection() {
           whileHover={{ scale: 1.02, y: -6, rotate: -0.5 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-12 grid gap-6 rounded-3xl border-2 border-[#1A2C30] bg-[#1A2C30] p-8 sm:p-12 lg:grid-cols-12 shadow-[8px_8px_0px_#35C1C2]"
+          className="mt-10 sm:mt-12 grid gap-6 rounded-3xl border-2 border-[#1A2C30] bg-[#1A2C30] p-6 sm:p-12 lg:grid-cols-12 shadow-[5px_5px_0px_#35C1C2] sm:shadow-[8px_8px_0px_#35C1C2]"
         >
           <div className="lg:col-span-7 space-y-5">
             <p className="font-mono text-xs uppercase tracking-widest text-[#D0E86E]">

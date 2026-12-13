@@ -131,7 +131,7 @@ export function FlexCarousel() {
               animate={{ flex: isActive ? 3.8 : 1 }}
               whileHover={{ y: -8, scale: 1.015 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] p-7 cursor-pointer shadow-[6px_6px_0px_#1A2C30] hover:shadow-[8px_8px_0px_#D0E86E] transition-shadow ${service.bg} ${service.textColor}`}
+              className={`relative flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] p-5 xl:p-7 cursor-pointer shadow-[6px_6px_0px_#1A2C30] hover:shadow-[8px_8px_0px_#D0E86E] transition-shadow ${service.bg} ${service.textColor}`}
             >
               {/* Top row: oversized number + arrow (only when active) */}
               <div className="flex items-start justify-between">
