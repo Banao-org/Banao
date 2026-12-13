@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 
 const SESSION_KEY = "banao_intro_seen";
+export const SHOW_ONCE_PER_SESSION = true;
 
 type SplashMode = "video" | "webp" | "logo";
 
@@ -25,12 +26,17 @@ export function IntroSplash() {
   const failsafeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismiss = () => {
-    try {
-      sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // Ignore Safari Private Browsing storage errors
+    if (SHOW_ONCE_PER_SESSION) {
+      try {
+        sessionStorage.setItem(SESSION_KEY, "1");
+      } catch {
+        // Ignore Safari Private Browsing storage errors
+      }
     }
     setVisible(false);
+    setTimeout(() => {
+      document.documentElement.dataset.intro = "skip";
+    }, 450);
   };
 
   const switchToLogo = () => {
@@ -43,21 +49,18 @@ export function IntroSplash() {
   };
 
   useEffect(() => {
+    const introState = document.documentElement.dataset.intro;
+    if (SHOW_ONCE_PER_SESSION && introState === "skip") {
+      setVisible(false);
+      return;
+    }
+
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (reduced) {
       dismiss();
       return;
-    }
-
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") {
-        setVisible(false);
-        return;
-      }
-    } catch {
-      // Ignore storage errors
     }
 
     // Pre-fetch animated WebP in background
@@ -131,7 +134,7 @@ export function IntroSplash() {
             pointerEvents: "none",
             transition: { duration: 0.4, ease: "easeOut" },
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#F5F0EA]"
+          className="intro-splash-overlay fixed inset-0 z-50 items-center justify-center bg-[#F5F0EA]"
         >
           {mode === "video" && (
             <video

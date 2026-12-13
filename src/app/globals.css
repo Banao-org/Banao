@@ -103,6 +103,15 @@ video::-webkit-media-controls-overlay-play-button {
   -webkit-appearance: none;
 }
 
+/* Hide intro splash by default until pre-paint script sets data-intro="play" */
+.intro-splash-overlay {
+  display: none;
+}
+
+html[data-intro="play"] .intro-splash-overlay {
+  display: flex;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-float-reverse,
