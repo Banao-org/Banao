@@ -23,7 +23,8 @@ export function IntroSplash() {
 
     const video = videoRef.current;
     if (video) {
-      video.playbackRate = 1.45;
+      video.muted = true;
+      video.defaultMuted = true;
       video.play().catch(() => {
         setVisible(false);
       });
@@ -52,6 +53,11 @@ export function IntroSplash() {
             autoPlay
             muted
             playsInline
+            preload="auto"
+            onLoadedMetadata={(e) => {
+              e.currentTarget.muted = true;
+              e.currentTarget.playbackRate = 1.45;
+            }}
             onEnded={() => setVisible(false)}
             onError={() => setVisible(false)}
             className="h-full w-full max-h-screen max-w-screen object-contain"
