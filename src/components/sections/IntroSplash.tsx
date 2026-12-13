@@ -15,10 +15,14 @@ export function IntroSplash() {
   const [webpReady, setWebpReady] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const playingRef = useRef(false);
+  const decidedRef = useRef(false);
   const webpBlobRef = useRef<Blob | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+
+  const autoplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const webpLoadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const failsafeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismiss = () => {
     try {
@@ -27,6 +31,15 @@ export function IntroSplash() {
       // Ignore Safari Private Browsing storage errors
     }
     setVisible(false);
+  };
+
+  const switchToLogo = () => {
+    if (webpLoadTimerRef.current) {
+      clearTimeout(webpLoadTimerRef.current);
+      webpLoadTimerRef.current = null;
+    }
+    setMode("logo");
+    closeTimerRef.current = setTimeout(dismiss, 900);
   };
 
   useEffect(() => {
@@ -54,11 +67,17 @@ export function IntroSplash() {
         if (blob) webpBlobRef.current = blob;
       })
       .catch(() => {
-        // Will fall back to static logo if needed
+        // Direct /intro.webp URL or logo fallback will handle it
       });
 
     const triggerFallback = () => {
-      if (playingRef.current) return;
+      if (decidedRef.current) return;
+      decidedRef.current = true;
+
+      if (autoplayTimerRef.current) {
+        clearTimeout(autoplayTimerRef.current);
+        autoplayTimerRef.current = null;
+      }
       if (videoRef.current) {
         videoRef.current.pause();
       }
@@ -67,16 +86,22 @@ export function IntroSplash() {
         const url = URL.createObjectURL(webpBlobRef.current);
         objectUrlRef.current = url;
         setWebpUrl(url);
-        setMode("webp");
-        closeTimerRef.current = setTimeout(dismiss, 6200);
       } else {
-        setMode("logo");
-        closeTimerRef.current = setTimeout(dismiss, 900);
+        setWebpUrl("/intro.webp");
       }
+
+      setMode("webp");
+
+      // Restart failsafe to 12s so WebP never gets cut short
+      if (failsafeTimerRef.current) clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = setTimeout(dismiss, 12000);
+
+      // If WebP hasn't loaded within 4000ms, fall back to static logo
+      webpLoadTimerRef.current = setTimeout(switchToLogo, 4000);
     };
 
-    const autoplayTimeout = setTimeout(triggerFallback, 1000);
-    const failsafe = setTimeout(dismiss, 8500);
+    autoplayTimerRef.current = setTimeout(triggerFallback, 1000);
+    failsafeTimerRef.current = setTimeout(dismiss, 12000);
 
     const video = videoRef.current;
     if (video) {
@@ -88,9 +113,10 @@ export function IntroSplash() {
     }
 
     return () => {
-      clearTimeout(autoplayTimeout);
-      clearTimeout(failsafe);
+      if (autoplayTimerRef.current) clearTimeout(autoplayTimerRef.current);
+      if (webpLoadTimerRef.current) clearTimeout(webpLoadTimerRef.current);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      if (failsafeTimerRef.current) clearTimeout(failsafeTimerRef.current);
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
@@ -119,13 +145,23 @@ export function IntroSplash() {
               disableRemotePlayback
               x-webkit-airplay="deny"
               onPlaying={() => {
-                playingRef.current = true;
+                if (decidedRef.current) return;
+                decidedRef.current = true;
+                if (autoplayTimerRef.current) {
+                  clearTimeout(autoplayTimerRef.current);
+                  autoplayTimerRef.current = null;
+                }
                 setIsPlaying(true);
               }}
               onEnded={dismiss}
               onError={() => {
-                setMode("logo");
-                closeTimerRef.current = setTimeout(dismiss, 900);
+                if (decidedRef.current) return;
+                decidedRef.current = true;
+                if (autoplayTimerRef.current) {
+                  clearTimeout(autoplayTimerRef.current);
+                  autoplayTimerRef.current = null;
+                }
+                switchToLogo();
               }}
               className={`h-full w-full max-h-full max-w-full object-contain transition-opacity duration-200 ${
                 isPlaying ? "opacity-100" : "opacity-0"
@@ -139,20 +175,25 @@ export function IntroSplash() {
               alt=""
               aria-hidden="true"
               onLoad={(e) => {
+                if (webpLoadTimerRef.current) {
+                  clearTimeout(webpLoadTimerRef.current);
+                  webpLoadTimerRef.current = null;
+                }
+                const startCloseTimer = () => {
+                  setWebpReady(true);
+                  closeTimerRef.current = setTimeout(dismiss, 6200);
+                };
                 const img = e.currentTarget;
                 if (typeof img.decode === "function") {
                   img
                     .decode()
-                    .then(() => setWebpReady(true))
-                    .catch(() => setWebpReady(true));
+                    .then(startCloseTimer)
+                    .catch(startCloseTimer);
                 } else {
-                  setWebpReady(true);
+                  startCloseTimer();
                 }
               }}
-              onError={() => {
-                setMode("logo");
-                closeTimerRef.current = setTimeout(dismiss, 900);
-              }}
+              onError={switchToLogo}
               className={`h-full w-full max-h-full max-w-full object-contain transition-opacity duration-200 ${
                 webpReady ? "opacity-100" : "opacity-0"
               }`}
