@@ -19,6 +19,8 @@ type LoopPhase = "typing" | "log" | "result" | "exit";
 
 export function HeroSection() {
   const [wordIdx, setWordIdx] = useState(0);
+  const [prevWordIdx, setPrevWordIdx] = useState(0);
+  const [hasShownFirst, setHasShownFirst] = useState(false);
   const [typedChars, setTypedChars] = useState(0);
   const [phase, setPhase] = useState<LoopPhase>("typing");
   const [logCount, setLogCount] = useState(0);
@@ -30,6 +32,16 @@ export function HeroSection() {
   useEffect(() => {
     const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReducedMotion(rm);
+
+    // Preload BuildResults chunk right after first paint
+    const preload = () => {
+      import("@/components/hero-builder/BuildResults");
+    };
+    if ("requestIdleCallback" in window) {
+      (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(preload);
+    } else {
+      setTimeout(preload, 200);
+    }
 
     const obs = new IntersectionObserver(
       ([entry]) => {
@@ -70,26 +82,28 @@ export function HeroSection() {
 
     if (phase === "typing") {
       if (typedChars < currentWord.length) {
-        schedule(() => setTypedChars((c) => c + 1), 45);
+        schedule(() => setTypedChars((c) => c + 1), 50);
       } else {
         setLogCount(1);
         schedule(() => setPhase("log"), 150);
       }
     } else if (phase === "log") {
       if (logCount < BUILD_LOG_LINES.length) {
-        schedule(() => setLogCount((c) => c + 1), 180);
+        schedule(() => setLogCount((c) => c + 1), 220);
       } else {
-        schedule(() => setPhase("result"), 180);
+        setHasShownFirst(true);
+        setPrevWordIdx(wordIdx);
+        schedule(() => setPhase("result"), 200);
       }
     } else if (phase === "result") {
-      schedule(() => setPhase("exit"), 2000);
+      schedule(() => setPhase("exit"), 3500);
     } else if (phase === "exit") {
       schedule(() => {
         setTypedChars(0);
         setLogCount(0);
         setWordIdx((prev) => (prev + 1) % BUILD_REQUESTS.length);
         setPhase("typing");
-      }, 280);
+      }, 250);
     }
 
     return () => clearTimeout(timer);
@@ -191,8 +205,8 @@ export function HeroSection() {
             </div>
 
             {/* Window Body */}
-            <div className="min-h-[240px] sm:min-h-[300px] p-4 sm:p-6 flex flex-col justify-between">
-              {phase === "typing" && (
+            <div className="min-h-[260px] sm:min-h-[300px] p-4 sm:p-6 flex flex-col justify-between">
+              {phase === "typing" && !hasShownFirst && (
                 <div
                   style={{
                     backgroundImage:
@@ -205,6 +219,20 @@ export function HeroSection() {
                     preparing {activeItem.label}...
                     <span className="ml-1 inline-block h-4 w-2 bg-[#B5185F] animate-pulse align-middle" />
                   </p>
+                </div>
+              )}
+
+              {phase === "typing" && hasShownFirst && (
+                <div className="flex flex-1 flex-col justify-between space-y-5 opacity-60 transition-opacity duration-200">
+                  <BuildResultView
+                    id={BUILD_REQUESTS[prevWordIdx].id}
+                    reducedMotion={reducedMotion}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1A2C30]/15 pt-4">
+                    <span className="rounded-full border-[2px] border-[#1A2C30] bg-[#D0E86E] px-3 py-1 font-mono text-[11px] font-bold">
+                      Built with: {BUILD_REQUESTS[prevWordIdx].service}
+                    </span>
+                  </div>
                 </div>
               )}
 
