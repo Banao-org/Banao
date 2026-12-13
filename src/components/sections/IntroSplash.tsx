@@ -60,7 +60,7 @@ export function IntroSplash() {
             }}
             onEnded={() => setVisible(false)}
             onError={() => setVisible(false)}
-            className="h-full w-full max-h-screen max-w-screen object-contain"
+            className="h-full w-full max-h-full max-w-full object-contain"
           />
 
           <button
