@@ -5,12 +5,20 @@ import { motion, AnimatePresence } from "motion/react";
 
 const SESSION_KEY = "banao_intro_seen";
 
+type SplashMode = "video" | "webp" | "logo";
+
 export function IntroSplash() {
   const [visible, setVisible] = useState(true);
+  const [mode, setMode] = useState<SplashMode>("video");
   const [isPlaying, setIsPlaying] = useState(false);
-  const [fallbackLogo, setFallbackLogo] = useState(false);
+  const [webpUrl, setWebpUrl] = useState<string | null>(null);
+  const [webpReady, setWebpReady] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playingRef = useRef(false);
+  const webpBlobRef = useRef<Blob | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismiss = () => {
     try {
@@ -39,16 +47,36 @@ export function IntroSplash() {
       // Ignore storage errors
     }
 
+    // Pre-fetch animated WebP in background
+    fetch("/intro.webp")
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob) webpBlobRef.current = blob;
+      })
+      .catch(() => {
+        // Will fall back to static logo if needed
+      });
+
     const triggerFallback = () => {
       if (playingRef.current) return;
-      setFallbackLogo(true);
-      setTimeout(dismiss, 900);
+      if (videoRef.current) {
+        videoRef.current.pause();
+      }
+
+      if (webpBlobRef.current) {
+        const url = URL.createObjectURL(webpBlobRef.current);
+        objectUrlRef.current = url;
+        setWebpUrl(url);
+        setMode("webp");
+        closeTimerRef.current = setTimeout(dismiss, 6200);
+      } else {
+        setMode("logo");
+        closeTimerRef.current = setTimeout(dismiss, 900);
+      }
     };
 
-    // If playing hasn't fired within 1000ms (e.g. Low Power Mode), show static logo
     const autoplayTimeout = setTimeout(triggerFallback, 1000);
-    // Hard 7s failsafe
-    const failsafe = setTimeout(dismiss, 7000);
+    const failsafe = setTimeout(dismiss, 8500);
 
     const video = videoRef.current;
     if (video) {
@@ -62,6 +90,8 @@ export function IntroSplash() {
     return () => {
       clearTimeout(autoplayTimeout);
       clearTimeout(failsafe);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
 
@@ -77,7 +107,7 @@ export function IntroSplash() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#F5F0EA]"
         >
-          {!fallbackLogo ? (
+          {mode === "video" && (
             <video
               ref={videoRef}
               src="/intro.mp4"
@@ -94,14 +124,42 @@ export function IntroSplash() {
               }}
               onEnded={dismiss}
               onError={() => {
-                setFallbackLogo(true);
-                setTimeout(dismiss, 900);
+                setMode("logo");
+                closeTimerRef.current = setTimeout(dismiss, 900);
               }}
               className={`h-full w-full max-h-full max-w-full object-contain transition-opacity duration-200 ${
                 isPlaying ? "opacity-100" : "opacity-0"
               }`}
             />
-          ) : (
+          )}
+
+          {mode === "webp" && webpUrl && (
+            <img
+              src={webpUrl}
+              alt=""
+              aria-hidden="true"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (typeof img.decode === "function") {
+                  img
+                    .decode()
+                    .then(() => setWebpReady(true))
+                    .catch(() => setWebpReady(true));
+                } else {
+                  setWebpReady(true);
+                }
+              }}
+              onError={() => {
+                setMode("logo");
+                closeTimerRef.current = setTimeout(dismiss, 900);
+              }}
+              className={`h-full w-full max-h-full max-w-full object-contain transition-opacity duration-200 ${
+                webpReady ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          )}
+
+          {mode === "logo" && (
             <motion.img
               src="/logo.png"
               alt="Banao! & Co."
