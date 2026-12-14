@@ -5,9 +5,10 @@ import { motion, AnimatePresence } from "motion/react";
 
 export function IntroSplash() {
   const [visible, setVisible] = useState(true);
-  const [imgReady, setImgReady] = useState(false);
   const [imgKey, setImgKey] = useState(0);
 
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const readyCalledRef = useRef(false);
   const loadSafetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -35,7 +36,7 @@ export function IntroSplash() {
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) {
         clearTimers();
-        setImgReady(false);
+        readyCalledRef.current = false;
         setImgKey((k) => k + 1);
         setVisible(true);
       }
@@ -45,7 +46,7 @@ export function IntroSplash() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  // Lock page scroll while splash is open, and start 6000ms load-safety timeout
+  // Lock page scroll while splash is open, and attach native load/error listeners
   useEffect(() => {
     if (!visible) {
       document.documentElement.style.overflow = "";
@@ -56,39 +57,49 @@ export function IntroSplash() {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
 
-    if (!imgReady) {
-      loadSafetyRef.current = setTimeout(() => {
+    const onReady = () => {
+      if (readyCalledRef.current) return;
+      readyCalledRef.current = true;
+      if (loadSafetyRef.current) {
+        clearTimeout(loadSafetyRef.current);
+        loadSafetyRef.current = null;
+      }
+      closeTimerRef.current = setTimeout(() => {
         setVisible(false);
-      }, 6000);
+      }, 6200);
+    };
+
+    const onError = () => {
+      clearTimers();
+      setVisible(false);
+    };
+
+    loadSafetyRef.current = setTimeout(() => {
+      if (!readyCalledRef.current) {
+        setVisible(false);
+      }
+    }, 6000);
+
+    const img = imgRef.current;
+    if (img) {
+      if (img.complete && img.naturalWidth > 0) {
+        onReady();
+      } else {
+        img.addEventListener("load", onReady);
+        img.addEventListener("error", onError);
+      }
     }
 
     return () => {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      if (img) {
+        img.removeEventListener("load", onReady);
+        img.removeEventListener("error", onError);
+      }
       clearTimers();
     };
-  }, [visible, imgReady]);
-
-  const handleImageLoad = async (e: React.SyntheticEvent<HTMLImageElement>) => {
-    if (loadSafetyRef.current) {
-      clearTimeout(loadSafetyRef.current);
-      loadSafetyRef.current = null;
-    }
-
-    const img = e.currentTarget;
-    try {
-      if (typeof img.decode === "function") {
-        await img.decode();
-      }
-    } catch {
-      // Ignore decode errors and proceed to show
-    }
-
-    setImgReady(true);
-    closeTimerRef.current = setTimeout(() => {
-      setVisible(false);
-    }, 6200);
-  };
+  }, [visible, imgKey]);
 
   return (
     <AnimatePresence>
@@ -103,21 +114,13 @@ export function IntroSplash() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#F5F0EA]"
         >
           <img
+            ref={imgRef}
             key={imgKey}
             src="/intro.webp"
             alt=""
             aria-hidden="true"
             decoding="async"
             fetchPriority="high"
-            onLoad={handleImageLoad}
-            onError={() => {
-              clearTimers();
-              setVisible(false);
-            }}
-            style={{
-              opacity: imgReady ? 1 : 0,
-              transition: "opacity 150ms ease-out",
-            }}
             className="h-full w-full max-h-screen max-w-screen object-contain"
           />
 
