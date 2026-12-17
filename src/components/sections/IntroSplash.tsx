@@ -266,7 +266,7 @@ export function IntroSplash() {
             <button
               type="button"
               onClick={handleManualPlay}
-              className="absolute rounded-full border-2 border-[#1A2C30] bg-[#FEFFE0] px-5 py-2 font-mono text-xs font-bold uppercase text-[#1A2C30] shadow-[3px_3px_0px_#1A2C30] transition-transform hover:-translate-y-0.5 cursor-pointer"
+              className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border-2 border-[#1A2C30] bg-[#FEFFE0] px-5 py-2 font-mono text-xs font-bold uppercase text-[#1A2C30] shadow-[3px_3px_0px_#1A2C30] transition-transform hover:-translate-y-0.5 cursor-pointer"
             >
               ▶ Play Intro
             </button>
