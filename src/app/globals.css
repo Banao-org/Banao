@@ -102,3 +102,13 @@ html.candy-cursor-active * {
     animation: none !important;
   }
 }
+
+/* Prevent underlying page scrolling while native modal dialogs are open */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
