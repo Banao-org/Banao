@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 export function IntroSplash() {
   const [visible, setVisible] = useState(true);
   const [videoKey, setVideoKey] = useState(0);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playStartedRef = useRef(false);
@@ -37,13 +38,39 @@ export function IntroSplash() {
       if (e.persisted) {
         clearTimers();
         playStartedRef.current = false;
+        setAutoplayBlocked(false);
         setVideoKey((k) => k + 1);
         setVisible(true);
       }
     };
 
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
+    const handleManualPlay = () => {
+    const video = videoRef.current;
+    if (!video) {
+      clearTimers();
+      setVisible(false);
+      return;
+    }
+    clearTimers();
+    setAutoplayBlocked(false);
+    video.muted = true;
+    video.playsInline = true;
+    loadSafetyRef.current = setTimeout(() => {
+      if (!playStartedRef.current) {
+        setVisible(false);
+      }
+    }, 6000);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        clearTimers();
+        setVisible(false);
+      });
+    }
+  };
+
+  return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
   // Lock page scroll while splash is open, and manage video playback lifecycle
@@ -100,9 +127,9 @@ export function IntroSplash() {
           playPromise.catch((err) => {
             // Ignore AbortError caused by React StrictMode remounts
             if (err?.name === "AbortError") return;
-            // If autoplay is blocked, dismiss splash cleanly
+            // Autoplay blocked (e.g. iOS Low Power Mode): show tap-to-play button
             clearTimers();
-            setVisible(false);
+            setAutoplayBlocked(true);
           });
         }
       };
@@ -115,7 +142,32 @@ export function IntroSplash() {
 
       attemptPlay();
 
-      return () => {
+      const handleManualPlay = () => {
+    const video = videoRef.current;
+    if (!video) {
+      clearTimers();
+      setVisible(false);
+      return;
+    }
+    clearTimers();
+    setAutoplayBlocked(false);
+    video.muted = true;
+    video.playsInline = true;
+    loadSafetyRef.current = setTimeout(() => {
+      if (!playStartedRef.current) {
+        setVisible(false);
+      }
+    }, 6000);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        clearTimers();
+        setVisible(false);
+      });
+    }
+  };
+
+  return () => {
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
         video.removeEventListener("playing", onPlaying);
@@ -127,12 +179,62 @@ export function IntroSplash() {
       };
     }
 
-    return () => {
+    const handleManualPlay = () => {
+    const video = videoRef.current;
+    if (!video) {
+      clearTimers();
+      setVisible(false);
+      return;
+    }
+    clearTimers();
+    setAutoplayBlocked(false);
+    video.muted = true;
+    video.playsInline = true;
+    loadSafetyRef.current = setTimeout(() => {
+      if (!playStartedRef.current) {
+        setVisible(false);
+      }
+    }, 6000);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        clearTimers();
+        setVisible(false);
+      });
+    }
+  };
+
+  return () => {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
       clearTimers();
     };
   }, [visible, videoKey]);
+
+  const handleManualPlay = () => {
+    const video = videoRef.current;
+    if (!video) {
+      clearTimers();
+      setVisible(false);
+      return;
+    }
+    clearTimers();
+    setAutoplayBlocked(false);
+    video.muted = true;
+    video.playsInline = true;
+    loadSafetyRef.current = setTimeout(() => {
+      if (!playStartedRef.current) {
+        setVisible(false);
+      }
+    }, 6000);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        clearTimers();
+        setVisible(false);
+      });
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -159,6 +261,16 @@ export function IntroSplash() {
           >
             <source src="/Banao_video.mp4" type="video/mp4" />
           </video>
+
+          {autoplayBlocked && (
+            <button
+              type="button"
+              onClick={handleManualPlay}
+              className="absolute rounded-full border-2 border-[#1A2C30] bg-[#FEFFE0] px-5 py-2 font-mono text-xs font-bold uppercase text-[#1A2C30] shadow-[3px_3px_0px_#1A2C30] transition-transform hover:-translate-y-0.5 cursor-pointer"
+            >
+              ▶ Play Intro
+            </button>
+          )}
 
           <button
             type="button"
