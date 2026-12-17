@@ -54,8 +54,9 @@ export default function RootLayout({
       <head>
         <link
           rel="preload"
-          as="image"
-          href="/intro.webp"
+          as="video"
+          href="/Banao_video.mp4"
+          type="video/mp4"
           fetchPriority="high"
         />
       </head>

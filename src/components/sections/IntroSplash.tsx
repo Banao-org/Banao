@@ -5,10 +5,10 @@ import { motion, AnimatePresence } from "motion/react";
 
 export function IntroSplash() {
   const [visible, setVisible] = useState(true);
-  const [imgKey, setImgKey] = useState(0);
+  const [videoKey, setVideoKey] = useState(0);
 
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const readyCalledRef = useRef(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playStartedRef = useRef(false);
   const loadSafetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -36,8 +36,8 @@ export function IntroSplash() {
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) {
         clearTimers();
-        readyCalledRef.current = false;
-        setImgKey((k) => k + 1);
+        playStartedRef.current = false;
+        setVideoKey((k) => k + 1);
         setVisible(true);
       }
     };
@@ -46,7 +46,7 @@ export function IntroSplash() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  // Lock page scroll while splash is open, and attach native load/error listeners
+  // Lock page scroll while splash is open, and manage video playback lifecycle
   useEffect(() => {
     if (!visible) {
       document.documentElement.style.overflow = "";
@@ -57,16 +57,22 @@ export function IntroSplash() {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
 
-    const onReady = () => {
-      if (readyCalledRef.current) return;
-      readyCalledRef.current = true;
+    const onPlaying = () => {
+      if (playStartedRef.current) return;
+      playStartedRef.current = true;
       if (loadSafetyRef.current) {
         clearTimeout(loadSafetyRef.current);
         loadSafetyRef.current = null;
       }
+      // Fallback close timer in case `ended` does not fire (video is ~8.5s)
       closeTimerRef.current = setTimeout(() => {
         setVisible(false);
-      }, 6200);
+      }, 10000);
+    };
+
+    const onEnded = () => {
+      clearTimers();
+      setVisible(false);
     };
 
     const onError = () => {
@@ -75,31 +81,56 @@ export function IntroSplash() {
     };
 
     loadSafetyRef.current = setTimeout(() => {
-      if (!readyCalledRef.current) {
+      if (!playStartedRef.current) {
         setVisible(false);
       }
     }, 6000);
 
-    const img = imgRef.current;
-    if (img) {
-      if (img.complete && img.naturalWidth > 0) {
-        onReady();
-      } else {
-        img.addEventListener("load", onReady);
-        img.addEventListener("error", onError);
-      }
+    const video = videoRef.current;
+    if (video) {
+      // Ensure muted & playsInline are set imperatively for iOS Safari / Android autoplay
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute("webkit-playsinline", "true");
+
+      const attemptPlay = () => {
+        if (!video.paused) return;
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise.catch((err) => {
+            // Ignore AbortError caused by React StrictMode remounts
+            if (err?.name === "AbortError") return;
+            // If autoplay is blocked, dismiss splash cleanly
+            clearTimers();
+            setVisible(false);
+          });
+        }
+      };
+
+      video.addEventListener("playing", onPlaying);
+      video.addEventListener("ended", onEnded);
+      video.addEventListener("error", onError);
+      video.addEventListener("canplay", attemptPlay, { once: true });
+
+      attemptPlay();
+
+      return () => {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        video.removeEventListener("playing", onPlaying);
+        video.removeEventListener("ended", onEnded);
+        video.removeEventListener("error", onError);
+        video.removeEventListener("canplay", attemptPlay);
+        clearTimers();
+      };
     }
 
     return () => {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
-      if (img) {
-        img.removeEventListener("load", onReady);
-        img.removeEventListener("error", onError);
-      }
       clearTimers();
     };
-  }, [visible, imgKey]);
+  }, [visible, videoKey]);
 
   return (
     <AnimatePresence>
@@ -113,14 +144,16 @@ export function IntroSplash() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#F5F0EA]"
         >
-          <img
-            ref={imgRef}
-            key={imgKey}
-            src="/intro.webp"
-            alt=""
+          <video
+            ref={videoRef}
+            key={videoKey}
+            src="/Banao_video.mp4"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
             aria-hidden="true"
-            decoding="async"
-            fetchPriority="high"
             className="h-full w-full max-h-screen max-w-screen object-contain"
           />
 
