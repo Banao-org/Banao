@@ -20,6 +20,7 @@ import {
 } from "@/lib/portfolio-types";
 
 const DESKTOP_VIEWPORT_WIDTH = 1280;
+const DESKTOP_VIEWPORT_HEIGHT = 880;
 
 type ExpansionMode = "compact" | "hover" | "pinned";
 
@@ -34,7 +35,9 @@ interface PortfolioBrowserCardProps {
   project: PortfolioProject;
   isAdmin: boolean;
   isAnyPinned: boolean;
+  isAnotherExpanded: boolean;
   onPinChange: (projectId: string | null) => void;
+  onExpandChange: (projectId: string, expanded: boolean) => void;
   onEdit: (project: PortfolioProject) => void;
   onDelete: (project: PortfolioProject) => void;
 }
@@ -51,7 +54,9 @@ export function PortfolioBrowserCard({
   project,
   isAdmin,
   isAnyPinned,
+  isAnotherExpanded,
   onPinChange,
+  onExpandChange,
   onEdit,
   onDelete,
 }: PortfolioBrowserCardProps) {
@@ -205,19 +210,38 @@ export function PortfolioBrowserCard({
       const vh = window.innerHeight;
       const isMobile = vw < 768;
 
+      if (mode === "pinned" && isMobile) {
+        const width = Math.max(280, vw - 20);
+        const height = Math.min(vh - 28, Math.round(vh * 0.88));
+        return {
+          width,
+          height,
+          left: Math.round((vw - width) / 2),
+          top: Math.round((vh - height) / 2),
+        };
+      }
+
+      // Uniformly scale the compact card's aspect ratio so FLIP scaling has zero distortion
+      const maxW =
+        mode === "pinned"
+          ? Math.min(1120, Math.round(vw * 0.88))
+          : Math.min(940, Math.round(vw * 0.78));
+      const maxH =
+        mode === "pinned"
+          ? Math.min(780, Math.round(vh * 0.85))
+          : Math.min(690, Math.round(vh * 0.78));
+
+      const zoom = Math.max(
+        1.15,
+        Math.min(
+          maxW / Math.max(compactRect.width, 1),
+          maxH / Math.max(compactRect.height, 1)
+        )
+      );
+      const width = Math.round(compactRect.width * zoom);
+      const height = Math.round(compactRect.height * zoom);
+
       if (mode === "pinned") {
-        if (isMobile) {
-          const width = Math.max(280, vw - 20);
-          const height = Math.min(vh - 28, Math.round(vh * 0.88));
-          return {
-            width,
-            height,
-            left: Math.round((vw - width) / 2),
-            top: Math.round((vh - height) / 2),
-          };
-        }
-        const width = Math.min(1140, Math.round(vw * 0.88));
-        const height = Math.min(760, Math.round(vh * 0.84));
         return {
           width,
           height,
@@ -225,10 +249,6 @@ export function PortfolioBrowserCard({
           top: Math.max(24, Math.round((vh - height) / 2)),
         };
       }
-
-      // Desktop hover mode: expand around card center & ensure pointer stays inside
-      const width = Math.min(960, Math.round(vw * 0.76));
-      const height = Math.min(660, Math.round(vh * 0.75));
 
       const cx = compactRect.left + compactRect.width / 2;
       const cy = compactRect.top + compactRect.height / 2;
@@ -273,6 +293,7 @@ export function PortfolioBrowserCard({
       if (mode === "pinned") {
         onPinChange(project.id);
       }
+      onExpandChange(project.id, true);
 
       if (floatingBox) {
         // Already floating (upgrading hover -> pinned, or re-expanding mid-collapse)
@@ -301,7 +322,7 @@ export function PortfolioBrowserCard({
         });
       });
     },
-    [computeTargetRect, floatingBox, onPinChange, project.id]
+    [computeTargetRect, floatingBox, onExpandChange, onPinChange, project.id]
   );
 
   const collapseToCompact = useCallback(() => {
@@ -312,6 +333,7 @@ export function PortfolioBrowserCard({
     if (expansionMode === "pinned") {
       onPinChange(null);
     }
+    onExpandChange(project.id, false);
     setExpansionMode("compact");
     setIsElevated(false);
 
@@ -333,7 +355,7 @@ export function PortfolioBrowserCard({
       setFlipTransform(null);
       setFlipTransitionEnabled(false);
     }, delay);
-  }, [expansionMode, floatingBox, onPinChange, reducedMotion]);
+  }, [expansionMode, floatingBox, onExpandChange, onPinChange, project.id, reducedMotion]);
 
   // Esc key & resize handling for pinned/expanded mode
   useEffect(() => {
@@ -401,15 +423,15 @@ export function PortfolioBrowserCard({
     setReloadNonce((n) => n + 1);
   };
 
-  // Virtual desktop scaling math
+  // Virtual desktop scaling math: keep iframe dimensions constant so expanding never triggers internal resize reflow
   const virtualWidth =
     stageSize.width > DESKTOP_VIEWPORT_WIDTH
       ? stageSize.width
       : DESKTOP_VIEWPORT_WIDTH;
   const scale = stageSize.width > 0 ? stageSize.width / virtualWidth : 0.3;
   const virtualHeight = Math.max(
-    420,
-    Math.round(stageSize.height / Math.max(scale, 0.1))
+    DESKTOP_VIEWPORT_HEIGHT,
+    Math.ceil(stageSize.height / Math.max(scale, 0.1))
   );
 
   const displayHost = formatDisplayHost(project.url);
@@ -425,7 +447,7 @@ export function PortfolioBrowserCard({
   return (
     <div
       ref={slotRef}
-      className="relative h-[400px] sm:h-[430px] w-full"
+      className="relative h-[340px] sm:h-[360px] w-full"
       data-portfolio-card-id={project.id}
       data-expanded={isExpanded ? "true" : "false"}
     >
@@ -612,7 +634,9 @@ export function PortfolioBrowserCard({
                 transform: `scale(${scale})`,
                 transformOrigin: "top left",
               }}
-              className="block border-0 bg-white"
+              className={`block border-0 bg-white ${
+                isAnotherExpanded ? "invisible pointer-events-none" : ""
+              }`}
             />
           )}
 

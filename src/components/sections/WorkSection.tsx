@@ -26,6 +26,7 @@ export function WorkSection({
   const [isAdmin, setIsAdmin] = useState<boolean>(initialIsAdmin);
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
@@ -185,6 +186,7 @@ export function WorkSection({
     lastKeepaliveAtRef.current = Date.now();
     setProjects((prev) => prev.filter((p) => p.id !== deletedId));
     if (pinnedId === deletedId) setPinnedId(null);
+    if (expandedId === deletedId) setExpandedId(null);
     setStatusMessage("Project removed from portfolio.");
   };
 
@@ -296,7 +298,13 @@ export function WorkSection({
               project={proj}
               isAdmin={isAdmin}
               isAnyPinned={pinnedId !== null && pinnedId !== proj.id}
+              isAnotherExpanded={expandedId !== null && expandedId !== proj.id}
               onPinChange={setPinnedId}
+              onExpandChange={(id, expanded) =>
+                setExpandedId((prev) =>
+                  expanded ? id : prev === id ? null : prev
+                )
+              }
               onEdit={(p) => {
                 setEditingProject(p);
                 setFormDialogOpen(true);
