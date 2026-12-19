@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import {
-  createSessionToken,
+  clearPortfolioSessionCookie,
   isPortfolioAdminAuthenticated,
-  PORTFOLIO_SESSION_COOKIE,
+  setPortfolioSessionCookie,
   verifyPasscode,
 } from "@/lib/portfolio-auth";
 
@@ -43,19 +43,24 @@ export async function POST(request: Request) {
     );
   }
 
-  const token = createSessionToken();
-  const isHttps =
-    request.headers.get("x-forwarded-proto") === "https" ||
-    request.url.startsWith("https://");
+  const response = NextResponse.json({ authenticated: true }, { status: 200 });
+  setPortfolioSessionCookie(response, request);
+  return response;
+}
+
+export async function PATCH(request: Request) {
+  const authenticated = await isPortfolioAdminAuthenticated();
+  if (!authenticated) {
+    const response = NextResponse.json(
+      { authenticated: false, error: "Session expired due to inactivity." },
+      { status: 401 }
+    );
+    clearPortfolioSessionCookie(response);
+    return response;
+  }
 
   const response = NextResponse.json({ authenticated: true }, { status: 200 });
-  response.cookies.set(PORTFOLIO_SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isHttps,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  setPortfolioSessionCookie(response, request);
   return response;
 }
 
@@ -64,6 +69,6 @@ export async function DELETE() {
     { authenticated: false },
     { status: 200 }
   );
-  response.cookies.delete(PORTFOLIO_SESSION_COOKIE);
+  clearPortfolioSessionCookie(response);
   return response;
 }

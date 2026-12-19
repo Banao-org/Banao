@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { isPortfolioAdminAuthenticated } from "@/lib/portfolio-auth";
+import {
+  clearPortfolioSessionCookie,
+  isPortfolioAdminAuthenticated,
+  setPortfolioSessionCookie,
+} from "@/lib/portfolio-auth";
 import {
   createPortfolioProject,
   listPortfolioProjects,
@@ -23,10 +27,12 @@ export async function GET() {
 export async function POST(request: Request) {
   const isAdmin = await isPortfolioAdminAuthenticated();
   if (!isAdmin) {
-    return NextResponse.json(
-      { error: "Authentication required to add projects." },
+    const response = NextResponse.json(
+      { error: "Session expired or authentication required." },
       { status: 401 }
     );
+    clearPortfolioSessionCookie(response);
+    return response;
   }
 
   let body: unknown;
@@ -49,7 +55,9 @@ export async function POST(request: Request) {
 
   try {
     const project = await createPortfolioProject(validated.data);
-    return NextResponse.json({ project }, { status: 201 });
+    const response = NextResponse.json({ project }, { status: 201 });
+    setPortfolioSessionCookie(response, request);
+    return response;
   } catch (err) {
     console.error("Failed to create portfolio project:", err);
     if (err instanceof PortfolioStorageError) {

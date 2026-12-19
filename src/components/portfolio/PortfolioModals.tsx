@@ -277,16 +277,19 @@ interface ProjectFormDialogProps {
   editingProject: PortfolioProject | null;
   onClose: () => void;
   onSaved: (project: PortfolioProject, isEdit: boolean) => void;
+  onSessionExpired?: () => void;
 }
 
 function ProjectFormBody({
   editingProject,
   onClose,
   onSaved,
+  onSessionExpired,
 }: {
   editingProject: PortfolioProject | null;
   onClose: () => void;
   onSaved: (project: PortfolioProject, isEdit: boolean) => void;
+  onSessionExpired?: () => void;
 }) {
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
@@ -383,6 +386,11 @@ function ProjectFormBody({
       };
 
       if (!res.ok || !data.project) {
+        if (res.status === 401) {
+          onSessionExpired?.();
+          onClose();
+          return;
+        }
         if (data.field === "name") {
           setNameError(data.error || "Invalid project name.");
           nameInputRef.current?.focus();
@@ -618,6 +626,7 @@ export function PortfolioFormDialog({
   editingProject,
   onClose,
   onSaved,
+  onSessionExpired,
 }: ProjectFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   useDialogLifecycle(dialogRef, open, onClose);
@@ -637,6 +646,7 @@ export function PortfolioFormDialog({
           editingProject={editingProject}
           onClose={onClose}
           onSaved={onSaved}
+          onSessionExpired={onSessionExpired}
         />
       )}
     </dialog>
@@ -651,16 +661,19 @@ interface DeleteDialogProps {
   project: PortfolioProject | null;
   onClose: () => void;
   onDeleted: (projectId: string) => void;
+  onSessionExpired?: () => void;
 }
 
 function DeleteDialogBody({
   project,
   onClose,
   onDeleted,
+  onSessionExpired,
 }: {
   project: PortfolioProject;
   onClose: () => void;
   onDeleted: (projectId: string) => void;
+  onSessionExpired?: () => void;
 }) {
   const titleId = useId();
   const [deleting, setDeleting] = useState(false);
@@ -674,6 +687,11 @@ function DeleteDialogBody({
         method: "DELETE",
       });
       if (!res.ok) {
+        if (res.status === 401) {
+          onSessionExpired?.();
+          onClose();
+          return;
+        }
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
@@ -739,6 +757,7 @@ export function PortfolioDeleteDialog({
   project,
   onClose,
   onDeleted,
+  onSessionExpired,
 }: DeleteDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const open = Boolean(project);
@@ -757,6 +776,7 @@ export function PortfolioDeleteDialog({
           project={project}
           onClose={onClose}
           onDeleted={onDeleted}
+          onSessionExpired={onSessionExpired}
         />
       )}
     </dialog>

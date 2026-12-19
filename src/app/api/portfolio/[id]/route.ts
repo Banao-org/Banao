@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { isPortfolioAdminAuthenticated } from "@/lib/portfolio-auth";
+import {
+  clearPortfolioSessionCookie,
+  isPortfolioAdminAuthenticated,
+  setPortfolioSessionCookie,
+} from "@/lib/portfolio-auth";
 import {
   deletePortfolioProject,
   PortfolioStorageError,
@@ -13,10 +17,12 @@ export async function PATCH(
 ) {
   const isAdmin = await isPortfolioAdminAuthenticated();
   if (!isAdmin) {
-    return NextResponse.json(
-      { error: "Authentication required to edit projects." },
+    const response = NextResponse.json(
+      { error: "Session expired or authentication required." },
       { status: 401 }
     );
+    clearPortfolioSessionCookie(response);
+    return response;
   }
 
   const { id } = await context.params;
@@ -50,7 +56,9 @@ export async function PATCH(
         { status: 404 }
       );
     }
-    return NextResponse.json({ project: updated }, { status: 200 });
+    const response = NextResponse.json({ project: updated }, { status: 200 });
+    setPortfolioSessionCookie(response, request);
+    return response;
   } catch (err) {
     console.error("Failed to update portfolio project:", err);
     if (err instanceof PortfolioStorageError) {
@@ -64,15 +72,17 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const isAdmin = await isPortfolioAdminAuthenticated();
   if (!isAdmin) {
-    return NextResponse.json(
-      { error: "Authentication required to delete projects." },
+    const response = NextResponse.json(
+      { error: "Session expired or authentication required." },
       { status: 401 }
     );
+    clearPortfolioSessionCookie(response);
+    return response;
   }
 
   const { id } = await context.params;
@@ -88,7 +98,9 @@ export async function DELETE(
         { status: 404 }
       );
     }
-    return NextResponse.json({ deleted: true }, { status: 200 });
+    const response = NextResponse.json({ deleted: true }, { status: 200 });
+    setPortfolioSessionCookie(response, request);
+    return response;
   } catch (err) {
     console.error("Failed to delete portfolio project:", err);
     if (err instanceof PortfolioStorageError) {
