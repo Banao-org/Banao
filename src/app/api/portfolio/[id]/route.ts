@@ -64,8 +64,13 @@ export async function PATCH(
     if (err instanceof PortfolioStorageError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
+    const code = (err as NodeJS.ErrnoException)?.code;
     return NextResponse.json(
-      { error: "Unable to update project." },
+      {
+        error: code
+          ? `Unable to update project (${code}).`
+          : "Unable to update project.",
+      },
       { status: 500 }
     );
   }
@@ -106,8 +111,13 @@ export async function DELETE(
     if (err instanceof PortfolioStorageError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
+    const code = (err as NodeJS.ErrnoException)?.code;
     return NextResponse.json(
-      { error: "Unable to delete project." },
+      {
+        error: code
+          ? `Unable to delete project (${code}).`
+          : "Unable to delete project.",
+      },
       { status: 500 }
     );
   }

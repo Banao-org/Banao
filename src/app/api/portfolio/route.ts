@@ -63,8 +63,13 @@ export async function POST(request: Request) {
     if (err instanceof PortfolioStorageError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
+    const code = (err as NodeJS.ErrnoException)?.code;
     return NextResponse.json(
-      { error: "Unable to save project." },
+      {
+        error: code
+          ? `Unable to save project (${code}).`
+          : "Unable to save project.",
+      },
       { status: 500 }
     );
   }

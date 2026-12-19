@@ -146,15 +146,23 @@ async function runRedisCommand<T = unknown>(
   config: { url: string; token: string },
   command: (string | number)[]
 ): Promise<T> {
-  const res = await fetch(config.url, {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(command),
-  });
+  let res: Response;
+  try {
+    res = await fetch(config.url, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(command),
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "network error";
+    throw new PortfolioStorageError(
+      `Unable to reach Upstash Redis (${detail}). Check UPSTASH_REDIS_REST_URL.`
+    );
+  }
 
   const payload = (await res.json().catch(() => null)) as {
     result?: T;
@@ -224,6 +232,11 @@ async function readStore(): Promise<PortfolioProject[]> {
   if (redis) {
     return readRedisProjects(redis);
   }
+  if (process.env.REDIS_URL && !process.env.UPSTASH_REDIS_REST_URL) {
+    throw new PortfolioStorageError(
+      "REDIS_URL is set, but REST credentials (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) are required. Add them in Vercel Environment Variables."
+    );
+  }
   return ensureStoreFile();
 }
 
@@ -232,6 +245,11 @@ async function writeStore(projects: PortfolioProject[]): Promise<void> {
   if (redis) {
     await writeRedisProjects(redis, projects);
     return;
+  }
+  if (process.env.REDIS_URL && !process.env.UPSTASH_REDIS_REST_URL) {
+    throw new PortfolioStorageError(
+      "REDIS_URL is set, but REST credentials (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) are required. Add them in Vercel Environment Variables."
+    );
   }
   await atomicWriteJson(getDataFilePath(), projects);
 }
