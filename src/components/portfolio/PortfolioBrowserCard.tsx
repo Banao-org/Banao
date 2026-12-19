@@ -39,6 +39,14 @@ interface PortfolioBrowserCardProps {
   onDelete: (project: PortfolioProject) => void;
 }
 
+function buildFlipTransform(from: BoxRect, to: BoxRect): string {
+  const dx = Math.round(from.left - to.left);
+  const dy = Math.round(from.top - to.top);
+  const sx = from.width / Math.max(to.width, 1);
+  const sy = from.height / Math.max(to.height, 1);
+  return `translate3d(${dx}px, ${dy}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+}
+
 export function PortfolioBrowserCard({
   project,
   isAdmin,
@@ -59,8 +67,9 @@ export function PortfolioBrowserCard({
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const [expansionMode, setExpansionMode] = useState<ExpansionMode>("compact");
-  const [floatingRect, setFloatingRect] = useState<BoxRect | null>(null);
-  const [isFloating, setIsFloating] = useState(false);
+  const [floatingBox, setFloatingBox] = useState<BoxRect | null>(null);
+  const [flipTransform, setFlipTransform] = useState<string | null>(null);
+  const [flipTransitionEnabled, setFlipTransitionEnabled] = useState(false);
   const [isElevated, setIsElevated] = useState(false);
 
   const [stageSize, setStageSize] = useState({ width: 380, height: 240 });
@@ -75,6 +84,7 @@ export function PortfolioBrowserCard({
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const isExpanded = expansionMode !== "compact";
+  const isFloating = floatingBox !== null;
 
   // Detect hover capability & reduced motion
   useEffect(() => {
@@ -109,13 +119,14 @@ export function PortfolioBrowserCard({
           obs.disconnect();
         }
       },
-      { rootMargin: "320px 0px", threshold: 0.01 }
+      { rootMargin: "120px 0px", threshold: 0.01 }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [isNearViewport]);
 
   // Track stage size for crisp 1280px desktop virtual viewport scaling
+  // With GPU FLIP expansion, stageSize updates only on settle/open instead of every frame.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -123,7 +134,12 @@ export function PortfolioBrowserCard({
     const updateSize = () => {
       const rect = stage.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setStageSize({ width: rect.width, height: rect.height });
+        setStageSize((prev) =>
+          Math.abs(prev.width - rect.width) < 1 &&
+          Math.abs(prev.height - rect.height) < 1
+            ? prev
+            : { width: rect.width, height: rect.height }
+        );
       }
     };
     updateSize();
@@ -164,7 +180,6 @@ export function PortfolioBrowserCard({
         ) {
           return;
         }
-        // If probe fails unexpectedly, allow iframe attempt with timeout guard
         setProbeState({ status: "allowed" });
       }
     };
@@ -201,8 +216,8 @@ export function PortfolioBrowserCard({
             top: Math.round((vh - height) / 2),
           };
         }
-        const width = Math.min(1160, Math.round(vw * 0.9));
-        const height = Math.min(780, Math.round(vh * 0.86));
+        const width = Math.min(1140, Math.round(vw * 0.88));
+        const height = Math.min(760, Math.round(vh * 0.84));
         return {
           width,
           height,
@@ -212,19 +227,17 @@ export function PortfolioBrowserCard({
       }
 
       // Desktop hover mode: expand around card center & ensure pointer stays inside
-      const width = Math.min(980, Math.round(vw * 0.78));
-      const height = Math.min(670, Math.round(vh * 0.76));
+      const width = Math.min(960, Math.round(vw * 0.76));
+      const height = Math.min(660, Math.round(vh * 0.75));
 
       const cx = compactRect.left + compactRect.width / 2;
       const cy = compactRect.top + compactRect.height / 2;
       let left = Math.round(cx - width / 2);
       let top = Math.round(cy - height / 2);
 
-      // Clamp to viewport while clearing navbar
       left = Math.max(20, Math.min(left, vw - width - 20));
       top = Math.max(82, Math.min(top, vh - height - 20));
 
-      // Guarantee the triggering pointer stays strictly inside the expanded rect (prevents hover flicker)
       const ptr = lastPointerRef.current;
       if (ptr) {
         if (ptr.x < left + 12) left = Math.max(12, ptr.x - 32);
@@ -253,41 +266,42 @@ export function PortfolioBrowserCard({
       const frame = frameRef.current;
       if (!slot) return;
 
-      const compactRect = (frame ?? slot).getBoundingClientRect();
-      const targetRect = computeTargetRect(mode, slot.getBoundingClientRect());
+      const slotRect = slot.getBoundingClientRect();
+      const currentRect = (frame ?? slot).getBoundingClientRect();
+      const targetRect = computeTargetRect(mode, slotRect);
 
       if (mode === "pinned") {
         onPinChange(project.id);
       }
 
-      if (isFloating) {
-        // Already floating (e.g. upgrading hover -> pinned, or re-expanding mid-collapse)
+      if (floatingBox) {
+        // Already floating (upgrading hover -> pinned, or re-expanding mid-collapse)
         setExpansionMode(mode);
+        setFlipTransitionEnabled(true);
+        setFloatingBox(targetRect);
+        setFlipTransform("translate3d(0px, 0px, 0) scale(1, 1)");
         setIsElevated(true);
-        setFloatingRect(targetRect);
         return;
       }
 
-      setIsFloating(true);
-      setIsElevated(false);
+      const inverseTransform = buildFlipTransform(currentRect, targetRect);
+
       setExpansionMode(mode);
-      setFloatingRect({
-        top: compactRect.top,
-        left: compactRect.left,
-        width: compactRect.width,
-        height: compactRect.height,
-      });
+      setFlipTransitionEnabled(false);
+      setIsElevated(false);
+      setFloatingBox(targetRect);
+      setFlipTransform(inverseTransform);
 
       requestAnimationFrame(() => {
-        // Ensure browser commits compactRect before transitioning to targetRect
         void frameRef.current?.getBoundingClientRect();
         requestAnimationFrame(() => {
+          setFlipTransitionEnabled(true);
           setIsElevated(true);
-          setFloatingRect(targetRect);
+          setFlipTransform("translate3d(0px, 0px, 0) scale(1, 1)");
         });
       });
     },
-    [computeTargetRect, isFloating, onPinChange, project.id]
+    [computeTargetRect, floatingBox, onPinChange, project.id]
   );
 
   const collapseToCompact = useCallback(() => {
@@ -302,26 +316,24 @@ export function PortfolioBrowserCard({
     setIsElevated(false);
 
     const slot = slotRef.current;
-    if (!slot || !isFloating) {
-      setIsFloating(false);
-      setFloatingRect(null);
+    if (!slot || !floatingBox) {
+      setFloatingBox(null);
+      setFlipTransform(null);
+      setFlipTransitionEnabled(false);
       return;
     }
 
     const slotRect = slot.getBoundingClientRect();
-    setFloatingRect({
-      top: slotRect.top,
-      left: slotRect.left,
-      width: slotRect.width,
-      height: slotRect.height,
-    });
+    setFlipTransitionEnabled(true);
+    setFlipTransform(buildFlipTransform(slotRect, floatingBox));
 
-    const delay = reducedMotion ? 20 : 460;
+    const delay = reducedMotion ? 20 : 420;
     collapseTimerRef.current = setTimeout(() => {
-      setIsFloating(false);
-      setFloatingRect(null);
+      setFloatingBox(null);
+      setFlipTransform(null);
+      setFlipTransitionEnabled(false);
     }, delay);
-  }, [expansionMode, isFloating, onPinChange, reducedMotion]);
+  }, [expansionMode, floatingBox, onPinChange, reducedMotion]);
 
   // Esc key & resize handling for pinned/expanded mode
   useEffect(() => {
@@ -336,7 +348,8 @@ export function PortfolioBrowserCard({
       const slot = slotRef.current;
       if (!slot) return;
       const mode = expansionMode === "pinned" ? "pinned" : "hover";
-      setFloatingRect(computeTargetRect(mode, slot.getBoundingClientRect()));
+      setFloatingBox(computeTargetRect(mode, slot.getBoundingClientRect()));
+      setFlipTransform("translate3d(0px, 0px, 0) scale(1, 1)");
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -365,7 +378,9 @@ export function PortfolioBrowserCard({
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    if (!isFloating) {
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    }
   };
 
   const handleMouseLeave = () => {
@@ -414,7 +429,7 @@ export function PortfolioBrowserCard({
       data-portfolio-card-id={project.id}
       data-expanded={isExpanded ? "true" : "false"}
     >
-      {/* Backdrop overlay when expanded */}
+      {/* Matte backdrop overlay (no backdrop-blur over live iframes for smooth GPU performance) */}
       {isFloating && (
         <div
           aria-hidden="true"
@@ -423,10 +438,10 @@ export function PortfolioBrowserCard({
               collapseToCompact();
             }
           }}
-          className={`fixed inset-0 transition-opacity duration-500 ease-out ${
+          className={`fixed inset-0 transition-opacity duration-[400ms] ease-out ${
             expansionMode === "pinned"
-              ? "z-50 bg-[#1A2C30]/55 backdrop-blur-[3px] overscroll-contain"
-              : "z-[45] pointer-events-none bg-[#1A2C30]/20 backdrop-blur-[1.5px]"
+              ? "z-50 bg-[#1A2C30]/55 overscroll-contain"
+              : "z-[45] pointer-events-none bg-[#1A2C30]/20"
           } ${isElevated ? "opacity-100" : "opacity-0"}`}
         />
       )}
@@ -438,20 +453,24 @@ export function PortfolioBrowserCard({
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         style={
-          isFloating && floatingRect
+          floatingBox
             ? {
                 position: "fixed",
-                top: `${floatingRect.top}px`,
-                left: `${floatingRect.left}px`,
-                width: `${floatingRect.width}px`,
-                height: `${floatingRect.height}px`,
+                top: `${floatingBox.top}px`,
+                left: `${floatingBox.left}px`,
+                width: `${floatingBox.width}px`,
+                height: `${floatingBox.height}px`,
                 zIndex: expansionMode === "pinned" ? 60 : 55,
-                willChange: "top, left, width, height",
-                transition: reducedMotion
-                  ? "none"
-                  : isElevated
-                    ? "top 500ms cubic-bezier(0.32, 0.72, 0, 1), left 500ms cubic-bezier(0.32, 0.72, 0, 1), width 500ms cubic-bezier(0.32, 0.72, 0, 1), height 500ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 460ms ease"
-                    : "top 440ms cubic-bezier(0.32, 0.72, 0, 1), left 440ms cubic-bezier(0.32, 0.72, 0, 1), width 440ms cubic-bezier(0.32, 0.72, 0, 1), height 440ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 420ms ease",
+                transformOrigin: "top left",
+                transform:
+                  flipTransform ?? "translate3d(0px, 0px, 0) scale(1, 1)",
+                willChange: "transform",
+                transition:
+                  reducedMotion || !flipTransitionEnabled
+                    ? "none"
+                    : isElevated
+                      ? "transform 460ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 420ms ease"
+                      : "transform 400ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 360ms ease",
               }
             : undefined
         }
@@ -562,10 +581,10 @@ export function PortfolioBrowserCard({
           </div>
         </header>
 
-        {/* Live Website Preview Stage */}
+        {/* Live Website Preview Stage (contained layout/paint for smooth scrolling) */}
         <div
           ref={stageRef}
-          className="relative flex-1 overflow-hidden bg-white"
+          className="relative flex-1 overflow-hidden bg-white [contain:layout_paint]"
         >
           {/* Persistent iframe mounted once card nears viewport and probe allows */}
           {isNearViewport && probeState.status === "allowed" && (
@@ -592,7 +611,6 @@ export function PortfolioBrowserCard({
                 height: `${virtualHeight}px`,
                 transform: `scale(${scale})`,
                 transformOrigin: "top left",
-                willChange: "transform",
               }}
               className="block border-0 bg-white"
             />
