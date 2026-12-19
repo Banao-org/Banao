@@ -1,0 +1,752 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Globe,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  formatDisplayHost,
+  type PortfolioProject,
+  type ProbeResult,
+} from "@/lib/portfolio-types";
+
+const DESKTOP_VIEWPORT_WIDTH = 1280;
+
+type ExpansionMode = "compact" | "hover" | "pinned";
+
+interface BoxRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+interface PortfolioBrowserCardProps {
+  project: PortfolioProject;
+  isAdmin: boolean;
+  isAnyPinned: boolean;
+  onPinChange: (projectId: string | null) => void;
+  onEdit: (project: PortfolioProject) => void;
+  onDelete: (project: PortfolioProject) => void;
+}
+
+export function PortfolioBrowserCard({
+  project,
+  isAdmin,
+  isAnyPinned,
+  onPinChange,
+  onEdit,
+  onDelete,
+}: PortfolioBrowserCardProps) {
+  const slotRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const collapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+
+  const [isNearViewport, setIsNearViewport] = useState(false);
+  const [canHover, setCanHover] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const [expansionMode, setExpansionMode] = useState<ExpansionMode>("compact");
+  const [floatingRect, setFloatingRect] = useState<BoxRect | null>(null);
+  const [isFloating, setIsFloating] = useState(false);
+  const [isElevated, setIsElevated] = useState(false);
+
+  const [stageSize, setStageSize] = useState({ width: 380, height: 240 });
+
+  // Probe & iframe loading lifecycle
+  const [probeState, setProbeState] = useState<{
+    status: "idle" | "checking" | "allowed" | "blocked";
+    reason?: string;
+  }>({ status: "idle" });
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [iframeTimedOut, setIframeTimedOut] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const isExpanded = expansionMode !== "compact";
+
+  // Detect hover capability & reduced motion
+  useEffect(() => {
+    const hoverMq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const sync = () => {
+      setCanHover(hoverMq.matches && window.innerWidth >= 768);
+      setReducedMotion(motionMq.matches);
+    };
+    sync();
+
+    hoverMq.addEventListener("change", sync);
+    motionMq.addEventListener("change", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      hoverMq.removeEventListener("change", sync);
+      motionMq.removeEventListener("change", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
+  // Lazy-load observer so offscreen iframes don't load simultaneously
+  useEffect(() => {
+    const el = slotRef.current;
+    if (!el || isNearViewport) return;
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsNearViewport(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px", threshold: 0.01 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isNearViewport]);
+
+  // Track stage size for crisp 1280px desktop virtual viewport scaling
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const updateSize = () => {
+      const rect = stage.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, []);
+
+  // Probe headers when card approaches viewport or URL changes
+  useEffect(() => {
+    if (!isNearViewport) return;
+
+    const controller = new AbortController();
+
+    const runProbe = async () => {
+      try {
+        const res = await fetch(
+          `/api/portfolio/probe?url=${encodeURIComponent(project.url)}`,
+          { signal: controller.signal }
+        );
+        const data = (await res.json()) as ProbeResult;
+        if (controller.signal.aborted) return;
+        if (data.embeddable) {
+          setProbeState({ status: "allowed" });
+        } else {
+          setProbeState({
+            status: "blocked",
+            reason:
+              data.reason ||
+              "This website restricts embedding inside an iframe.",
+          });
+        }
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        // If probe fails unexpectedly, allow iframe attempt with timeout guard
+        setProbeState({ status: "allowed" });
+      }
+    };
+
+    void runProbe();
+
+    return () => controller.abort();
+  }, [isNearViewport, project.url, reloadNonce]);
+
+  // Timeout guard if allowed iframe stalls without firing load
+  useEffect(() => {
+    if (probeState.status !== "allowed" || iframeLoaded) return;
+
+    const timer = setTimeout(() => {
+      setIframeTimedOut(true);
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [probeState.status, iframeLoaded, reloadNonce]);
+
+  const computeTargetRect = useCallback(
+    (mode: "hover" | "pinned", compactRect: DOMRect): BoxRect => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 768;
+
+      if (mode === "pinned") {
+        if (isMobile) {
+          const width = Math.max(280, vw - 20);
+          const height = Math.min(vh - 28, Math.round(vh * 0.88));
+          return {
+            width,
+            height,
+            left: Math.round((vw - width) / 2),
+            top: Math.round((vh - height) / 2),
+          };
+        }
+        const width = Math.min(1160, Math.round(vw * 0.9));
+        const height = Math.min(780, Math.round(vh * 0.86));
+        return {
+          width,
+          height,
+          left: Math.round((vw - width) / 2),
+          top: Math.max(24, Math.round((vh - height) / 2)),
+        };
+      }
+
+      // Desktop hover mode: expand around card center & ensure pointer stays inside
+      const width = Math.min(980, Math.round(vw * 0.78));
+      const height = Math.min(670, Math.round(vh * 0.76));
+
+      const cx = compactRect.left + compactRect.width / 2;
+      const cy = compactRect.top + compactRect.height / 2;
+      let left = Math.round(cx - width / 2);
+      let top = Math.round(cy - height / 2);
+
+      // Clamp to viewport while clearing navbar
+      left = Math.max(20, Math.min(left, vw - width - 20));
+      top = Math.max(82, Math.min(top, vh - height - 20));
+
+      // Guarantee the triggering pointer stays strictly inside the expanded rect (prevents hover flicker)
+      const ptr = lastPointerRef.current;
+      if (ptr) {
+        if (ptr.x < left + 12) left = Math.max(12, ptr.x - 32);
+        if (ptr.x > left + width - 12) {
+          left = Math.min(vw - width - 12, ptr.x - width + 32);
+        }
+        if (ptr.y < top + 12) top = Math.max(12, ptr.y - 32);
+        if (ptr.y > top + height - 12) {
+          top = Math.min(vh - height - 12, ptr.y - height + 32);
+        }
+      }
+
+      return { top, left, width, height };
+    },
+    []
+  );
+
+  const openExpanded = useCallback(
+    (mode: "hover" | "pinned") => {
+      if (collapseTimerRef.current) {
+        clearTimeout(collapseTimerRef.current);
+        collapseTimerRef.current = null;
+      }
+
+      const slot = slotRef.current;
+      const frame = frameRef.current;
+      if (!slot) return;
+
+      const compactRect = (frame ?? slot).getBoundingClientRect();
+      const targetRect = computeTargetRect(mode, slot.getBoundingClientRect());
+
+      if (mode === "pinned") {
+        onPinChange(project.id);
+      }
+
+      if (isFloating) {
+        // Already floating (e.g. upgrading hover -> pinned, or re-expanding mid-collapse)
+        setExpansionMode(mode);
+        setIsElevated(true);
+        setFloatingRect(targetRect);
+        return;
+      }
+
+      setIsFloating(true);
+      setIsElevated(false);
+      setExpansionMode(mode);
+      setFloatingRect({
+        top: compactRect.top,
+        left: compactRect.left,
+        width: compactRect.width,
+        height: compactRect.height,
+      });
+
+      requestAnimationFrame(() => {
+        // Ensure browser commits compactRect before transitioning to targetRect
+        void frameRef.current?.getBoundingClientRect();
+        requestAnimationFrame(() => {
+          setIsElevated(true);
+          setFloatingRect(targetRect);
+        });
+      });
+    },
+    [computeTargetRect, isFloating, onPinChange, project.id]
+  );
+
+  const collapseToCompact = useCallback(() => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    if (expansionMode === "pinned") {
+      onPinChange(null);
+    }
+    setExpansionMode("compact");
+    setIsElevated(false);
+
+    const slot = slotRef.current;
+    if (!slot || !isFloating) {
+      setIsFloating(false);
+      setFloatingRect(null);
+      return;
+    }
+
+    const slotRect = slot.getBoundingClientRect();
+    setFloatingRect({
+      top: slotRect.top,
+      left: slotRect.left,
+      width: slotRect.width,
+      height: slotRect.height,
+    });
+
+    const delay = reducedMotion ? 20 : 460;
+    collapseTimerRef.current = setTimeout(() => {
+      setIsFloating(false);
+      setFloatingRect(null);
+    }, delay);
+  }, [expansionMode, isFloating, onPinChange, reducedMotion]);
+
+  // Esc key & resize handling for pinned/expanded mode
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        collapseToCompact();
+      }
+    };
+    const onResize = () => {
+      const slot = slotRef.current;
+      if (!slot) return;
+      const mode = expansionMode === "pinned" ? "pinned" : "hover";
+      setFloatingRect(computeTargetRect(mode, slot.getBoundingClientRect()));
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [isExpanded, expansionMode, collapseToCompact, computeTargetRect]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
+    };
+  }, []);
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLElement>) => {
+    if (!canHover || isAnyPinned || expansionMode === "pinned") return;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => {
+      openExpanded("hover");
+    }, 180);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    if (expansionMode === "hover") {
+      collapseToCompact();
+    }
+  };
+
+  const handleRetry = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setProbeState({ status: "checking" });
+    setIframeLoaded(false);
+    setIframeTimedOut(false);
+    setReloadNonce((n) => n + 1);
+  };
+
+  // Virtual desktop scaling math
+  const virtualWidth =
+    stageSize.width > DESKTOP_VIEWPORT_WIDTH
+      ? stageSize.width
+      : DESKTOP_VIEWPORT_WIDTH;
+  const scale = stageSize.width > 0 ? stageSize.width / virtualWidth : 0.3;
+  const virtualHeight = Math.max(
+    420,
+    Math.round(stageSize.height / Math.max(scale, 0.1))
+  );
+
+  const displayHost = formatDisplayHost(project.url);
+  const showBlockedFallback =
+    probeState.status === "blocked" || (iframeTimedOut && !iframeLoaded);
+  const showLoadingOverlay =
+    isNearViewport &&
+    !showBlockedFallback &&
+    (probeState.status === "idle" ||
+      probeState.status === "checking" ||
+      (probeState.status === "allowed" && !iframeLoaded));
+
+  return (
+    <div
+      ref={slotRef}
+      className="relative h-[400px] sm:h-[430px] w-full"
+      data-portfolio-card-id={project.id}
+      data-expanded={isExpanded ? "true" : "false"}
+    >
+      {/* Backdrop overlay when expanded */}
+      {isFloating && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            if (expansionMode === "pinned") {
+              collapseToCompact();
+            }
+          }}
+          className={`fixed inset-0 transition-opacity duration-500 ease-out ${
+            expansionMode === "pinned"
+              ? "z-50 bg-[#1A2C30]/55 backdrop-blur-[3px] overscroll-contain"
+              : "z-[45] pointer-events-none bg-[#1A2C30]/20 backdrop-blur-[1.5px]"
+          } ${isElevated ? "opacity-100" : "opacity-0"}`}
+        />
+      )}
+
+      {/* Single persistent browser window container (never unmounts or reparents iframe) */}
+      <article
+        ref={frameRef}
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={
+          isFloating && floatingRect
+            ? {
+                position: "fixed",
+                top: `${floatingRect.top}px`,
+                left: `${floatingRect.left}px`,
+                width: `${floatingRect.width}px`,
+                height: `${floatingRect.height}px`,
+                zIndex: expansionMode === "pinned" ? 60 : 55,
+                willChange: "top, left, width, height",
+                transition: reducedMotion
+                  ? "none"
+                  : isElevated
+                    ? "top 500ms cubic-bezier(0.32, 0.72, 0, 1), left 500ms cubic-bezier(0.32, 0.72, 0, 1), width 500ms cubic-bezier(0.32, 0.72, 0, 1), height 500ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 460ms ease"
+                    : "top 440ms cubic-bezier(0.32, 0.72, 0, 1), left 440ms cubic-bezier(0.32, 0.72, 0, 1), width 440ms cubic-bezier(0.32, 0.72, 0, 1), height 440ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 420ms ease",
+              }
+            : undefined
+        }
+        className={`flex flex-col overflow-hidden rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] ${
+          isFloating
+            ? `${
+                isElevated
+                  ? "shadow-[14px_14px_0px_#B5185F]"
+                  : "shadow-[6px_6px_0px_#35C1C2]"
+              } overscroll-contain`
+            : "relative h-full w-full shadow-[6px_6px_0px_#35C1C2] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[9px_9px_0px_#35C1C2]"
+        }`}
+      >
+        {/* Browser Chrome Header */}
+        <header
+          onClick={() => {
+            if (!isExpanded) {
+              openExpanded("pinned");
+            }
+          }}
+          className={`flex shrink-0 items-center justify-between gap-2 border-b-[2.5px] border-[#1A2C30] bg-[#F5F0EA] px-3.5 py-2.5 ${
+            !isExpanded ? "cursor-pointer" : ""
+          }`}
+        >
+          {/* Traffic Light Window Dots (Banao palette) */}
+          <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#1A2C30] bg-[#B5185F]" />
+            <span className="h-2.5 w-2.5 rounded-full border border-[#1A2C30] bg-[#D0E86E]" />
+            <span className="h-2.5 w-2.5 rounded-full border border-[#1A2C30] bg-[#35C1C2]" />
+          </div>
+
+          {/* Address Bar */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border-[1.5px] border-[#1A2C30]/35 bg-[#FEFFE0] px-2.5 py-1">
+            {showLoadingOverlay ? (
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#B5185F]" />
+            ) : showBlockedFallback ? (
+              <ShieldAlert className="h-3 w-3 shrink-0 text-[#B5185F]" />
+            ) : (
+              <Globe className="h-3 w-3 shrink-0 text-[#35C1C2]" />
+            )}
+            <span className="truncate font-mono text-[11px] font-medium text-[#1A2C30]/85">
+              {displayHost}
+            </span>
+          </div>
+
+          {/* Window Actions */}
+          <div
+            className="flex shrink-0 items-center gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onEdit(project)}
+                  aria-label={`Edit ${project.name}`}
+                  title="Edit project"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[#1A2C30] bg-[#FEFFE0] text-[#1A2C30] transition-colors hover:bg-[#D0E86E] cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(project)}
+                  aria-label={`Delete ${project.name}`}
+                  title="Delete project"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[#1A2C30] bg-[#FEFFE0] text-[#B5185F] transition-colors hover:bg-[#B5185F] hover:text-[#FEFFE0] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${project.name} in a new tab`}
+              title="Open live website"
+              className="flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[#1A2C30] bg-[#FEFFE0] text-[#1A2C30] transition-colors hover:bg-[#35C1C2] cursor-pointer"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+
+            {isExpanded ? (
+              <button
+                type="button"
+                onClick={collapseToCompact}
+                aria-label={`Close expanded preview of ${project.name}`}
+                title="Close preview"
+                className="flex h-7 items-center gap-1 rounded-full border-[1.5px] border-[#1A2C30] bg-[#B5185F] px-2.5 font-mono text-[11px] font-bold text-[#FEFFE0] transition-transform hover:scale-105 cursor-pointer"
+              >
+                <Minimize2 className="h-3 w-3 hidden sm:inline" />
+                <X className="h-3.5 w-3.5 sm:hidden" />
+                <span className="hidden sm:inline">Close</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openExpanded("pinned")}
+                aria-label={`Expand preview of ${project.name}`}
+                title="Expand preview"
+                className="flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-[#1A2C30] bg-[#D0E86E] text-[#1A2C30] transition-transform hover:scale-105 cursor-pointer"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Live Website Preview Stage */}
+        <div
+          ref={stageRef}
+          className="relative flex-1 overflow-hidden bg-white"
+        >
+          {/* Persistent iframe mounted once card nears viewport and probe allows */}
+          {isNearViewport && probeState.status === "allowed" && (
+            <iframe
+              key={`${project.id}-${project.url}-${reloadNonce}`}
+              src={project.url}
+              title={`Live preview of ${project.name}`}
+              loading="lazy"
+              allow="fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
+              onLoad={() => {
+                setIframeLoaded(true);
+                setIframeTimedOut(false);
+              }}
+              onError={() => {
+                setProbeState({
+                  status: "blocked",
+                  reason:
+                    "This website refused to load inside an embedded frame.",
+                });
+              }}
+              style={{
+                width: `${virtualWidth}px`,
+                height: `${virtualHeight}px`,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+                willChange: "transform",
+              }}
+              className="block border-0 bg-white"
+            />
+          )}
+
+          {/* On touch/mobile devices in compact mode, tapping the preview expands it cleanly */}
+          {!canHover && !isExpanded && !showBlockedFallback && (
+            <button
+              type="button"
+              onClick={() => openExpanded("pinned")}
+              aria-label={`Tap to expand live preview of ${project.name}`}
+              className="absolute inset-0 z-10 flex items-end justify-end bg-transparent p-3 cursor-pointer"
+            >
+              <span className="rounded-full border-[1.5px] border-[#1A2C30] bg-[#D0E86E]/95 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A2C30] shadow-[2px_2px_0px_#1A2C30]">
+                Tap to explore
+              </span>
+            </button>
+          )}
+
+          {/* Standby state before entering viewport */}
+          {!isNearViewport && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#FAF6F0] p-6 text-center">
+              <Globe className="mb-2 h-6 w-6 text-[#35C1C2]" />
+              <p className="font-mono text-xs text-[#1A2C30]/70">
+                Preparing preview…
+              </p>
+            </div>
+          )}
+
+          {/* Loading State Overlay */}
+          {showLoadingOverlay && (
+            <div
+              aria-live="polite"
+              className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF6F0]/95 p-6 text-center transition-opacity duration-300"
+            >
+              <div
+                style={{
+                  backgroundImage:
+                    "linear-gradient(to right, rgba(26,44,48,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,44,48,0.05) 1px, transparent 1px)",
+                  backgroundSize: "20px 20px",
+                }}
+                className="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#1A2C30]/20 p-4"
+              >
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E]">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#1A2C30]" />
+                </div>
+                <p className="font-mono text-xs font-bold text-[#1A2C30]">
+                  Loading live website…
+                </p>
+                <p className="mt-1 max-w-xs truncate font-mono text-[11px] text-[#1A2C30]/60">
+                  {displayHost}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Blocked / Failed Load Fallback State */}
+          {showBlockedFallback && (
+            <div
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, rgba(26,44,48,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,44,48,0.06) 1px, transparent 1px)",
+                backgroundSize: "22px 22px",
+              }}
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF6F0] p-5 sm:p-8 text-center"
+            >
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[3px_3px_0px_#B5185F]">
+                <ShieldAlert className="h-5 w-5 text-[#B5185F]" />
+              </div>
+
+              <span className="rounded-full border border-[#1A2C30] bg-[#D0E86E] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A2C30]">
+                Preview Restricted
+              </span>
+
+              <p className="mt-2.5 max-w-sm text-xs sm:text-sm font-medium text-[#1A2C30]/85 leading-relaxed">
+                {iframeTimedOut && probeState.status !== "blocked"
+                  ? "This site took too long to finish rendering inside the preview window."
+                  : probeState.reason ||
+                    "This site’s security headers prevent iframe embedding."}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <a
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A2C30] bg-[#B5185F] px-4 py-1.5 font-display text-xs font-bold text-[#FEFFE0] shadow-[3px_3px_0px_#1A2C30] transition-transform hover:-translate-y-0.5"
+                >
+                  Open Live Site
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A2C30] bg-[#FEFFE0] px-3.5 py-1.5 font-mono text-xs font-bold text-[#1A2C30] transition-colors hover:bg-[#35C1C2] cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Retry
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Minimal Project Info Footer */}
+        <footer
+          onClick={() => {
+            if (!isExpanded) {
+              openExpanded("pinned");
+            }
+          }}
+          className={`shrink-0 border-t-[2px] border-[#1A2C30] bg-[#FEFFE0] px-4 py-3 ${
+            !isExpanded ? "cursor-pointer" : ""
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="truncate font-display text-base sm:text-lg font-extrabold text-[#1A2C30]">
+                  {project.name}
+                </h3>
+                {project.category && (
+                  <span className="rounded-full border border-[#1A2C30] bg-[#D0E86E] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#1A2C30]">
+                    {project.category}
+                  </span>
+                )}
+              </div>
+
+              {project.description && (
+                <p
+                  className={`mt-1 text-xs sm:text-sm text-[#1A2C30]/80 ${
+                    isExpanded ? "" : "line-clamp-1"
+                  }`}
+                >
+                  {project.description}
+                </p>
+              )}
+            </div>
+
+            {project.tags && project.tags.length > 0 && (
+              <div className="hidden sm:flex shrink-0 flex-wrap justify-end gap-1">
+                {project.tags.slice(0, isExpanded ? 6 : 2).map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-[#1A2C30]/30 bg-[#F5F0EA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1A2C30]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </footer>
+      </article>
+    </div>
+  );
+}

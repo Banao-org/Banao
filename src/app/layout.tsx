@@ -49,6 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${syne.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${baloo2.variable} scroll-smooth antialiased`}
     >
       <head>
