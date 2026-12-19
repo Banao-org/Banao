@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isPortfolioAdminAuthenticated } from "@/lib/portfolio-auth";
 import {
   deletePortfolioProject,
+  PortfolioStorageError,
   updatePortfolioProject,
 } from "@/lib/portfolio-store";
 import { validatePortfolioInput } from "@/lib/portfolio-types";
@@ -52,6 +53,9 @@ export async function PATCH(
     return NextResponse.json({ project: updated }, { status: 200 });
   } catch (err) {
     console.error("Failed to update portfolio project:", err);
+    if (err instanceof PortfolioStorageError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
     return NextResponse.json(
       { error: "Unable to update project." },
       { status: 500 }
@@ -87,6 +91,9 @@ export async function DELETE(
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (err) {
     console.error("Failed to delete portfolio project:", err);
+    if (err instanceof PortfolioStorageError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
     return NextResponse.json(
       { error: "Unable to delete project." },
       { status: 500 }

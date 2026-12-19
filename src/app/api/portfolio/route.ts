@@ -3,6 +3,7 @@ import { isPortfolioAdminAuthenticated } from "@/lib/portfolio-auth";
 import {
   createPortfolioProject,
   listPortfolioProjects,
+  PortfolioStorageError,
 } from "@/lib/portfolio-store";
 import { validatePortfolioInput } from "@/lib/portfolio-types";
 
@@ -51,6 +52,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ project }, { status: 201 });
   } catch (err) {
     console.error("Failed to create portfolio project:", err);
+    if (err instanceof PortfolioStorageError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
     return NextResponse.json(
       { error: "Unable to save project." },
       { status: 500 }
