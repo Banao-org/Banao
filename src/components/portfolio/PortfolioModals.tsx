@@ -256,7 +256,7 @@ export function PortfolioAuthDialog({
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-label="Unlock Manage Mode"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 sm:p-7 text-[#1A2C30] shadow-[8px_8px_0px_#35C1C2] backdrop:bg-[#1A2C30]/70 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 sm:p-7 text-[#1A2C30] shadow-[0_24px_60px_rgba(26,44,48,0.28)] backdrop:bg-[#1A2C30]/60"
     >
       {open && (
         <AuthDialogContent
@@ -638,7 +638,7 @@ export function PortfolioFormDialog({
       aria-label={
         editingProject ? "Update Portfolio Project" : "Add Live Website"
       }
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 sm:p-7 text-[#1A2C30] shadow-[10px_10px_0px_#B5185F] backdrop:bg-[#1A2C30]/70 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 sm:p-7 text-[#1A2C30] shadow-[0_24px_60px_rgba(26,44,48,0.28)] backdrop:bg-[#1A2C30]/60"
     >
       {open && (
         <ProjectFormBody
@@ -768,7 +768,7 @@ export function PortfolioDeleteDialog({
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-label="Confirm project deletion"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 text-[#1A2C30] shadow-[8px_8px_0px_#B5185F] backdrop:bg-[#1A2C30]/70 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] p-6 text-[#1A2C30] shadow-[0_24px_60px_rgba(26,44,48,0.28)] backdrop:bg-[#1A2C30]/60"
     >
       {project && (
         <DeleteDialogBody

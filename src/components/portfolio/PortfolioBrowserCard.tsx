@@ -518,10 +518,10 @@ export function PortfolioBrowserCard({
           isFloating
             ? `${
                 isElevated
-                  ? "shadow-[14px_14px_0px_#B5185F]"
-                  : "shadow-[6px_6px_0px_#35C1C2]"
+                  ? "shadow-[0_24px_64px_rgba(26,44,48,0.28)]"
+                  : "shadow-[0_8px_24px_rgba(26,44,48,0.10)]"
               } overscroll-contain`
-            : "relative h-full w-full shadow-[6px_6px_0px_#35C1C2] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[9px_9px_0px_#35C1C2]"
+            : "relative h-full w-full shadow-[0_8px_24px_rgba(26,44,48,0.09)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(26,44,48,0.15)]"
         }`}
       >
         {/* Browser Chrome Header */}
@@ -679,7 +679,7 @@ export function PortfolioBrowserCard({
                   }}
                   className="flex h-full w-full flex-col items-center justify-center p-5 text-center"
                 >
-                  <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[3px_3px_0px_#35C1C2]">
+                  <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[0_4px_12px_rgba(26,44,48,0.12)]">
                     {hasFavicon ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -774,7 +774,7 @@ export function PortfolioBrowserCard({
               }}
               className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF6F0] p-5 sm:p-8 text-center"
             >
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[3px_3px_0px_#B5185F]">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[0_4px_12px_rgba(26,44,48,0.12)]">
                 <ShieldAlert className="h-5 w-5 text-[#B5185F]" />
               </div>
 

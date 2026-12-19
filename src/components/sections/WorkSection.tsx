@@ -271,7 +271,7 @@ export function WorkSection({
                 onClick={() => setActiveCategory(cat)}
                 className={`rounded-full border-[2px] border-[#1A2C30] px-3.5 py-1 font-mono text-xs font-bold transition-all cursor-pointer ${
                   selected
-                    ? "bg-[#1A2C30] text-[#FEFFE0] shadow-[3px_3px_0px_#35C1C2]"
+                    ? "bg-[#1A2C30] text-[#FEFFE0] shadow-[0_4px_12px_rgba(26,44,48,0.18)]"
                     : "bg-[#FEFFE0] text-[#1A2C30] hover:bg-[#D0E86E]"
                 }`}
               >

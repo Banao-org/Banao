@@ -32,7 +32,7 @@ export function WorkSectionFallback() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-[340px] sm:h-[360px] rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] shadow-[6px_6px_0px_#35C1C2] animate-pulse"
+            className="h-[340px] sm:h-[360px] rounded-3xl border-[2.5px] border-[#1A2C30] bg-[#FEFFE0] shadow-[0_8px_24px_rgba(26,44,48,0.09)] animate-pulse"
           />
         ))}
       </div>
