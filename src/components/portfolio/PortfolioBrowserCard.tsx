@@ -10,12 +10,14 @@ import {
   Pencil,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import {
   formatDisplayHost,
   type PortfolioProject,
+  type ProbeMetadata,
   type ProbeResult,
 } from "@/lib/portfolio-types";
 
@@ -35,9 +37,7 @@ interface PortfolioBrowserCardProps {
   project: PortfolioProject;
   isAdmin: boolean;
   isAnyPinned: boolean;
-  isAnotherExpanded: boolean;
   onPinChange: (projectId: string | null) => void;
-  onExpandChange: (projectId: string, expanded: boolean) => void;
   onEdit: (project: PortfolioProject) => void;
   onDelete: (project: PortfolioProject) => void;
 }
@@ -54,9 +54,7 @@ export function PortfolioBrowserCard({
   project,
   isAdmin,
   isAnyPinned,
-  isAnotherExpanded,
   onPinChange,
-  onExpandChange,
   onEdit,
   onDelete,
 }: PortfolioBrowserCardProps) {
@@ -77,13 +75,18 @@ export function PortfolioBrowserCard({
   const [flipTransitionEnabled, setFlipTransitionEnabled] = useState(false);
   const [isElevated, setIsElevated] = useState(false);
 
-  const [stageSize, setStageSize] = useState({ width: 380, height: 240 });
+  const [stageSize, setStageSize] = useState({ width: 380, height: 220 });
 
-  // Probe & iframe loading lifecycle
+  // Probe & metadata lifecycle (lightweight at rest; iframe only mounts while expanded)
   const [probeState, setProbeState] = useState<{
     status: "idle" | "checking" | "allowed" | "blocked";
     reason?: string;
+    meta?: ProbeMetadata;
   }>({ status: "idle" });
+  const [ogImageFailed, setOgImageFailed] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
+
+  const [shouldMountIframe, setShouldMountIframe] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeTimedOut, setIframeTimedOut] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -112,7 +115,7 @@ export function PortfolioBrowserCard({
     };
   }, []);
 
-  // Lazy-load observer so offscreen iframes don't load simultaneously
+  // Lazy-fetch site metadata + framing headers when card approaches viewport
   useEffect(() => {
     const el = slotRef.current;
     if (!el || isNearViewport) return;
@@ -124,14 +127,13 @@ export function PortfolioBrowserCard({
           obs.disconnect();
         }
       },
-      { rootMargin: "120px 0px", threshold: 0.01 }
+      { rootMargin: "160px 0px", threshold: 0.01 }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [isNearViewport]);
 
   // Track stage size for crisp 1280px desktop virtual viewport scaling
-  // With GPU FLIP expansion, stageSize updates only on settle/open instead of every frame.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -154,7 +156,7 @@ export function PortfolioBrowserCard({
     return () => ro.disconnect();
   }, []);
 
-  // Probe headers when card approaches viewport or URL changes
+  // Fetch OG metadata & framing policy (no iframe mounted until hover/click)
   useEffect(() => {
     if (!isNearViewport) return;
 
@@ -168,14 +170,17 @@ export function PortfolioBrowserCard({
         );
         const data = (await res.json()) as ProbeResult;
         if (controller.signal.aborted) return;
+        setOgImageFailed(false);
+        setFaviconFailed(false);
         if (data.embeddable) {
-          setProbeState({ status: "allowed" });
+          setProbeState({ status: "allowed", meta: data.meta });
         } else {
           setProbeState({
             status: "blocked",
             reason:
               data.reason ||
               "This website restricts embedding inside an iframe.",
+            meta: data.meta,
           });
         }
       } catch (err) {
@@ -194,15 +199,17 @@ export function PortfolioBrowserCard({
     return () => controller.abort();
   }, [isNearViewport, project.url, reloadNonce]);
 
-  // Timeout guard if allowed iframe stalls without firing load
+  // Timeout guard if live iframe stalls while expanded
   useEffect(() => {
-    if (probeState.status !== "allowed" || iframeLoaded) return;
+    if (!shouldMountIframe || probeState.status !== "allowed" || iframeLoaded) {
+      return;
+    }
 
     const timer = setTimeout(() => {
       setIframeTimedOut(true);
     }, 12000);
     return () => clearTimeout(timer);
-  }, [probeState.status, iframeLoaded, reloadNonce]);
+  }, [shouldMountIframe, probeState.status, iframeLoaded, reloadNonce]);
 
   const computeTargetRect = useCallback(
     (mode: "hover" | "pinned", compactRect: DOMRect): BoxRect => {
@@ -221,7 +228,6 @@ export function PortfolioBrowserCard({
         };
       }
 
-      // Uniformly scale the compact card's aspect ratio so FLIP scaling has zero distortion
       const maxW =
         mode === "pinned"
           ? Math.min(1120, Math.round(vw * 0.88))
@@ -293,10 +299,11 @@ export function PortfolioBrowserCard({
       if (mode === "pinned") {
         onPinChange(project.id);
       }
-      onExpandChange(project.id, true);
+
+      setIsNearViewport(true);
+      setShouldMountIframe(true);
 
       if (floatingBox) {
-        // Already floating (upgrading hover -> pinned, or re-expanding mid-collapse)
         setExpansionMode(mode);
         setFlipTransitionEnabled(true);
         setFloatingBox(targetRect);
@@ -322,7 +329,7 @@ export function PortfolioBrowserCard({
         });
       });
     },
-    [computeTargetRect, floatingBox, onExpandChange, onPinChange, project.id]
+    [computeTargetRect, floatingBox, onPinChange, project.id]
   );
 
   const collapseToCompact = useCallback(() => {
@@ -333,7 +340,6 @@ export function PortfolioBrowserCard({
     if (expansionMode === "pinned") {
       onPinChange(null);
     }
-    onExpandChange(project.id, false);
     setExpansionMode("compact");
     setIsElevated(false);
 
@@ -342,6 +348,9 @@ export function PortfolioBrowserCard({
       setFloatingBox(null);
       setFlipTransform(null);
       setFlipTransitionEnabled(false);
+      setShouldMountIframe(false);
+      setIframeLoaded(false);
+      setIframeTimedOut(false);
       return;
     }
 
@@ -354,8 +363,12 @@ export function PortfolioBrowserCard({
       setFloatingBox(null);
       setFlipTransform(null);
       setFlipTransitionEnabled(false);
+      // Unload live iframe on collapse so compact gallery stays completely lag-free
+      setShouldMountIframe(false);
+      setIframeLoaded(false);
+      setIframeTimedOut(false);
     }, delay);
-  }, [expansionMode, floatingBox, onExpandChange, onPinChange, project.id, reducedMotion]);
+  }, [expansionMode, floatingBox, onPinChange, reducedMotion]);
 
   // Esc key & resize handling for pinned/expanded mode
   useEffect(() => {
@@ -396,7 +409,7 @@ export function PortfolioBrowserCard({
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     hoverTimerRef.current = setTimeout(() => {
       openExpanded("hover");
-    }, 180);
+    }, 160);
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
@@ -417,13 +430,13 @@ export function PortfolioBrowserCard({
 
   const handleRetry = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setProbeState({ status: "checking" });
+    setProbeState((prev) => ({ status: "checking", meta: prev.meta }));
     setIframeLoaded(false);
     setIframeTimedOut(false);
     setReloadNonce((n) => n + 1);
   };
 
-  // Virtual desktop scaling math: keep iframe dimensions constant so expanding never triggers internal resize reflow
+  // Virtual desktop scaling math (locked 1280x880 prevents resize reflow inside iframe)
   const virtualWidth =
     stageSize.width > DESKTOP_VIEWPORT_WIDTH
       ? stageSize.width
@@ -435,10 +448,15 @@ export function PortfolioBrowserCard({
   );
 
   const displayHost = formatDisplayHost(project.url);
+  const meta = probeState.meta;
+  const hasOgPreview = Boolean(meta?.ogImage && !ogImageFailed);
+  const hasFavicon = Boolean(meta?.favicon && !faviconFailed);
+
   const showBlockedFallback =
-    probeState.status === "blocked" || (iframeTimedOut && !iframeLoaded);
-  const showLoadingOverlay =
-    isNearViewport &&
+    shouldMountIframe &&
+    (probeState.status === "blocked" || (iframeTimedOut && !iframeLoaded));
+  const showIframeLoadingOverlay =
+    shouldMountIframe &&
     !showBlockedFallback &&
     (probeState.status === "idle" ||
       probeState.status === "checking" ||
@@ -451,7 +469,7 @@ export function PortfolioBrowserCard({
       data-portfolio-card-id={project.id}
       data-expanded={isExpanded ? "true" : "false"}
     >
-      {/* Matte backdrop overlay (no backdrop-blur over live iframes for smooth GPU performance) */}
+      {/* Matte backdrop overlay */}
       {isFloating && (
         <div
           aria-hidden="true"
@@ -468,7 +486,7 @@ export function PortfolioBrowserCard({
         />
       )}
 
-      {/* Single persistent browser window container (never unmounts or reparents iframe) */}
+      {/* Single persistent browser window container */}
       <article
         ref={frameRef}
         onMouseEnter={handleMouseEnter}
@@ -524,14 +542,26 @@ export function PortfolioBrowserCard({
             <span className="h-2.5 w-2.5 rounded-full border border-[#1A2C30] bg-[#35C1C2]" />
           </div>
 
-          {/* Address Bar */}
+          {/* Address Bar with auto-fetched favicon */}
           <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border-[1.5px] border-[#1A2C30]/35 bg-[#FEFFE0] px-2.5 py-1">
-            {showLoadingOverlay ? (
-              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#B5185F]" />
+            {showIframeLoadingOverlay ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#B5185F]" />
             ) : showBlockedFallback ? (
-              <ShieldAlert className="h-3 w-3 shrink-0 text-[#B5185F]" />
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#B5185F]" />
+            ) : hasFavicon ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={meta!.favicon}
+                alt=""
+                width={14}
+                height={14}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setFaviconFailed(true)}
+                className="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"
+              />
             ) : (
-              <Globe className="h-3 w-3 shrink-0 text-[#35C1C2]" />
+              <Globe className="h-3.5 w-3.5 shrink-0 text-[#35C1C2]" />
             )}
             <span className="truncate font-mono text-[11px] font-medium text-[#1A2C30]/85">
               {displayHost}
@@ -603,18 +633,93 @@ export function PortfolioBrowserCard({
           </div>
         </header>
 
-        {/* Live Website Preview Stage (contained layout/paint for smooth scrolling) */}
+        {/* Browser Viewport Stage: lightweight OG/branded preview at rest, live iframe ONLY on hover/tap */}
         <div
           ref={stageRef}
-          className="relative flex-1 overflow-hidden bg-white [contain:layout_paint]"
+          onClick={() => {
+            if (!isExpanded) {
+              openExpanded("pinned");
+            }
+          }}
+          className={`relative flex-1 overflow-hidden bg-[#FAF6F0] [contain:layout_paint] ${
+            !isExpanded ? "cursor-pointer" : ""
+          }`}
         >
-          {/* Persistent iframe mounted once card nears viewport and probe allows */}
-          {isNearViewport && probeState.status === "allowed" && (
+          {/* Compact / Rest Preview (OG image or crisp branded fallback) */}
+          {(!shouldMountIframe || !iframeLoaded) && !showBlockedFallback && (
+            <div className="absolute inset-0">
+              {hasOgPreview ? (
+                <div className="relative h-full w-full bg-[#1A2C30]/5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={meta!.ogImage}
+                    alt={`${project.name} preview`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={() => setOgImageFailed(true)}
+                    className="h-full w-full object-cover object-top"
+                  />
+                  {/* Subtle title + interactive cue bar */}
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-[#1A2C30]/85 via-[#1A2C30]/50 to-transparent px-3.5 pt-6 pb-2.5">
+                    <span className="truncate font-mono text-[11px] font-medium text-[#FEFFE0]">
+                      {meta?.title || project.name}
+                    </span>
+                    <span className="shrink-0 rounded-full border border-[#1A2C30] bg-[#D0E86E] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A2C30]">
+                      {canHover ? "Hover for live" : "Tap for live"}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                /* Branded Banao Fallback Canvas when site has no og:image */
+                <div
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(to right, rgba(26,44,48,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,44,48,0.06) 1px, transparent 1px)",
+                    backgroundSize: "20px 20px",
+                  }}
+                  className="flex h-full w-full flex-col items-center justify-center p-5 text-center"
+                >
+                  <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1A2C30] bg-[#FEFFE0] shadow-[3px_3px_0px_#35C1C2]">
+                    {hasFavicon ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={meta!.favicon}
+                        alt=""
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={() => setFaviconFailed(true)}
+                        className="h-6 w-6 rounded object-contain"
+                      />
+                    ) : (
+                      <Sparkles className="h-5 w-5 text-[#B5185F]" />
+                    )}
+                  </div>
+
+                  <p className="max-w-[90%] truncate font-display text-sm sm:text-base font-extrabold text-[#1A2C30]">
+                    {meta?.title || project.name}
+                  </p>
+                  <p className="mt-0.5 max-w-[85%] truncate font-mono text-[11px] text-[#1A2C30]/60">
+                    {displayHost}
+                  </p>
+
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#1A2C30] bg-[#D0E86E] px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A2C30] shadow-[2px_2px_0px_#1A2C30]">
+                    {canHover
+                      ? "Hover to launch live site"
+                      : "Tap to launch live site"}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Live interactive iframe mounted ONLY while expanded, unloaded on collapse */}
+          {shouldMountIframe && probeState.status === "allowed" && (
             <iframe
               key={`${project.id}-${project.url}-${reloadNonce}`}
               src={project.url}
               title={`Live preview of ${project.name}`}
-              loading="lazy"
               allow="fullscreen"
               referrerPolicy="strict-origin-when-cross-origin"
               onLoad={() => {
@@ -622,11 +727,12 @@ export function PortfolioBrowserCard({
                 setIframeTimedOut(false);
               }}
               onError={() => {
-                setProbeState({
+                setProbeState((prev) => ({
                   status: "blocked",
                   reason:
                     "This website refused to load inside an embedded frame.",
-                });
+                  meta: prev.meta,
+                }));
               }}
               style={{
                 width: `${virtualWidth}px`,
@@ -634,60 +740,27 @@ export function PortfolioBrowserCard({
                 transform: `scale(${scale})`,
                 transformOrigin: "top left",
               }}
-              className={`block border-0 bg-white ${
-                isAnotherExpanded ? "invisible pointer-events-none" : ""
+              className={`relative z-10 block border-0 bg-white transition-opacity duration-300 ${
+                iframeLoaded ? "opacity-100" : "opacity-0"
               }`}
             />
           )}
 
-          {/* On touch/mobile devices in compact mode, tapping the preview expands it cleanly */}
-          {!canHover && !isExpanded && !showBlockedFallback && (
-            <button
-              type="button"
-              onClick={() => openExpanded("pinned")}
-              aria-label={`Tap to expand live preview of ${project.name}`}
-              className="absolute inset-0 z-10 flex items-end justify-end bg-transparent p-3 cursor-pointer"
-            >
-              <span className="rounded-full border-[1.5px] border-[#1A2C30] bg-[#D0E86E]/95 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A2C30] shadow-[2px_2px_0px_#1A2C30]">
-                Tap to explore
-              </span>
-            </button>
-          )}
-
-          {/* Standby state before entering viewport */}
-          {!isNearViewport && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#FAF6F0] p-6 text-center">
-              <Globe className="mb-2 h-6 w-6 text-[#35C1C2]" />
-              <p className="font-mono text-xs text-[#1A2C30]/70">
-                Preparing preview…
-              </p>
-            </div>
-          )}
-
-          {/* Loading State Overlay */}
-          {showLoadingOverlay && (
+          {/* Loading Indicator Overlay while expanded iframe connects */}
+          {showIframeLoadingOverlay && (
             <div
               aria-live="polite"
-              className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF6F0]/95 p-6 text-center transition-opacity duration-300"
+              className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF6F0]/80 backdrop-blur-[2px] p-6 text-center"
             >
-              <div
-                style={{
-                  backgroundImage:
-                    "linear-gradient(to right, rgba(26,44,48,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,44,48,0.05) 1px, transparent 1px)",
-                  backgroundSize: "20px 20px",
-                }}
-                className="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#1A2C30]/20 p-4"
-              >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E]">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#1A2C30]" />
-                </div>
-                <p className="font-mono text-xs font-bold text-[#1A2C30]">
-                  Loading live website…
-                </p>
-                <p className="mt-1 max-w-xs truncate font-mono text-[11px] text-[#1A2C30]/60">
-                  {displayHost}
-                </p>
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#1A2C30] bg-[#D0E86E] shadow-[3px_3px_0px_#1A2C30]">
+                <Loader2 className="h-5 w-5 animate-spin text-[#1A2C30]" />
               </div>
+              <p className="font-mono text-xs font-bold text-[#1A2C30]">
+                Launching live website…
+              </p>
+              <p className="mt-1 max-w-xs truncate font-mono text-[11px] text-[#1A2C30]/70">
+                {displayHost}
+              </p>
             </div>
           )}
 

@@ -17,12 +17,19 @@ export interface PortfolioInput {
   tags?: string[];
 }
 
+export interface ProbeMetadata {
+  title?: string;
+  ogImage?: string;
+  favicon?: string;
+}
+
 export interface ProbeResult {
   embeddable: boolean;
   reachable: boolean;
   statusCode?: number;
   reason?: string;
   finalUrl?: string;
+  meta?: ProbeMetadata;
   checkedAt: string;
 }
 
